@@ -14,8 +14,13 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-// This file is part of Moodle - http://moodle.org/
-defined('MOODLE_INTERNAL') || die();
+/**
+ * Library functions for local_workshops.
+ *
+ * @package    local_workshops
+ * @copyright  2026 LMS-Labs
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 /**
  * Generate a unique workshop code in WS-YYYYMMDD-NNN format.
@@ -25,8 +30,8 @@ defined('MOODLE_INTERNAL') || die();
  */
 function local_workshops_generate_code() {
     global $DB;
-    $datePart = date('Ymd');
-    $prefix = 'WS-' . $datePart . '-';
+    $datepart = date('Ymd');
+    $prefix = 'WS-' . $datepart . '-';
     $count = $DB->count_records_select('local_workshops', "workshopcode LIKE ?", [$prefix . '%']);
     $seq = str_pad($count + 1, 3, '0', STR_PAD_LEFT);
     $code = $prefix . $seq;
@@ -39,22 +44,24 @@ function local_workshops_generate_code() {
 
 /**
  * Create default tasks for a newly created workshop.
+ *
+ * @param int $workshopid
  */
 function local_workshops_create_default_tasks($workshopid) {
     global $DB;
     $now = time();
     $tasks = [
-        ['taskname' => 'Trainer Assigned',         'sortorder' => 10],
-        ['taskname' => 'Venue Booked',              'sortorder' => 20],
-        ['taskname' => 'Catering Ordered',          'sortorder' => 30],
-        ['taskname' => 'Resources Uploaded',        'sortorder' => 40],
-        ['taskname' => 'Participants Confirmed',    'sortorder' => 50],
-        ['taskname' => 'Reminder Sent',             'sortorder' => 60],
-        ['taskname' => 'Attendance Marked',         'sortorder' => 70],
-        ['taskname' => 'Survey Sent',               'sortorder' => 80],
-        ['taskname' => 'Certificates Issued',       'sortorder' => 90],
-        ['taskname' => 'Client Report Generated',   'sortorder' => 100],
-        ['taskname' => 'Invoice Sent',              'sortorder' => 110],
+        ['taskname' => 'Trainer Assigned', 'sortorder' => 10],
+        ['taskname' => 'Venue Booked', 'sortorder' => 20],
+        ['taskname' => 'Catering Ordered', 'sortorder' => 30],
+        ['taskname' => 'Resources Uploaded', 'sortorder' => 40],
+        ['taskname' => 'Participants Confirmed', 'sortorder' => 50],
+        ['taskname' => 'Reminder Sent', 'sortorder' => 60],
+        ['taskname' => 'Attendance Marked', 'sortorder' => 70],
+        ['taskname' => 'Survey Sent', 'sortorder' => 80],
+        ['taskname' => 'Certificates Issued', 'sortorder' => 90],
+        ['taskname' => 'Client Report Generated', 'sortorder' => 100],
+        ['taskname' => 'Invoice Sent', 'sortorder' => 110],
     ];
     foreach ($tasks as $task) {
         $record = (object)[
@@ -73,6 +80,8 @@ function local_workshops_create_default_tasks($workshopid) {
 
 /**
  * Get participant count for a workshop.
+ *
+ * @param int $workshopid
  */
 function local_workshops_participant_count($workshopid) {
     global $DB;
@@ -121,6 +130,8 @@ function local_workshops_get_document_types() {
 
 /**
  * Get booking status badge CSS class.
+ *
+ * @param string $status
  */
 function local_workshops_booking_status_badge($status) {
     $classes = [
@@ -137,10 +148,16 @@ function local_workshops_booking_status_badge($status) {
 
 /**
  * Format file size for display.
+ *
+ * @param mixed $bytes
  */
 function local_workshops_format_filesize($bytes) {
-    if ($bytes < 1024) return $bytes . ' B';
-    if ($bytes < 1048576) return round($bytes / 1024, 1) . ' KB';
+    if ($bytes < 1024) {
+        return $bytes . ' B';
+    }
+    if ($bytes < 1048576) {
+        return round($bytes / 1024, 1) . ' KB';
+    }
     return round($bytes / 1048576, 1) . ' MB';
 }
 
@@ -162,6 +179,8 @@ function local_workshops_require_edit() {
 
 /**
  * Get status badge HTML.
+ *
+ * @param string $status
  */
 function local_workshops_status_badge($status) {
     $classes = [
@@ -170,7 +189,7 @@ function local_workshops_status_badge($status) {
         'Scheduled'    => 'lw-badge lw-badge-scheduled',
         'In Progress'  => 'lw-badge lw-badge-inprogress',
         'Confirmed'    => 'lw-badge lw-badge-confirmed',
-        'Waitlist Open'=> 'lw-badge lw-badge-waitlistopen',
+        'Waitlist Open' => 'lw-badge lw-badge-waitlistopen',
         'Completed'    => 'lw-badge lw-badge-completed',
         'Cancelled'    => 'lw-badge lw-badge-cancelled',
         'Postponed'    => 'lw-badge lw-badge-postponed',
@@ -210,8 +229,15 @@ function local_workshops_find_user_by_email(string $email): ?stdClass {
         return null;
     }
     $select = $DB->sql_equal('email', ':email', false) . ' AND deleted = 0 AND mnethostid = :mnethostid';
-    $users = $DB->get_records_select('user', $select,
-        ['email' => $email, 'mnethostid' => $CFG->mnet_localhost_id], 'suspended ASC, id ASC', '*', 0, 1);
+    $users = $DB->get_records_select(
+        'user',
+        $select,
+        ['email' => $email, 'mnethostid' => $CFG->mnet_localhost_id],
+        'suspended ASC, id ASC',
+        '*',
+        0,
+        1
+    );
     return $users ? reset($users) : null;
 }
 
@@ -306,7 +332,7 @@ function local_workshops_ensure_enrolled(int $courseid, int $userid): bool {
         $roleid = $roles ? (int)reset($roles)->id : 0;
     }
 
-    // enrol_user() also reactivates an existing suspended enrolment on this instance.
+    // Enrol_user() also reactivates an existing suspended enrolment on this instance.
     $plugin->enrol_user($instance, $userid, $roleid ?: null, 0, 0, ENROL_USER_ACTIVE);
     return true;
 }
@@ -364,8 +390,13 @@ function local_workshops_get_attended_group(int $courseid): int {
     global $CFG, $DB;
     require_once($CFG->dirroot . '/group/lib.php');
 
-    if ($groupid = $DB->get_field('groups', 'id',
-            ['courseid' => $courseid, 'idnumber' => LOCAL_WORKSHOPS_ATTENDED_IDNUMBER])) {
+    if (
+        $groupid = $DB->get_field(
+            'groups',
+            'id',
+            ['courseid' => $courseid, 'idnumber' => LOCAL_WORKSHOPS_ATTENDED_IDNUMBER]
+        )
+    ) {
         return (int)$groupid;
     }
 
@@ -394,8 +425,11 @@ function local_workshops_remove_attended(int $courseid, int $userid): void {
     global $CFG, $DB;
     require_once($CFG->dirroot . '/group/lib.php');
 
-    $groupid = $DB->get_field('groups', 'id',
-        ['courseid' => $courseid, 'idnumber' => LOCAL_WORKSHOPS_ATTENDED_IDNUMBER]);
+    $groupid = $DB->get_field(
+        'groups',
+        'id',
+        ['courseid' => $courseid, 'idnumber' => LOCAL_WORKSHOPS_ATTENDED_IDNUMBER]
+    );
     if (!$groupid || !groups_is_member($groupid, $userid)) {
         return;
     }
@@ -481,8 +515,10 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
         }
 
         $coursecontext = context_course::instance($courseid);
-        if (!is_enrolled($coursecontext, $user->id, '', true)
-                && !has_capability('enrol/manual:enrol', $coursecontext)) {
+        if (
+            !is_enrolled($coursecontext, $user->id, '', true)
+                && !has_capability('enrol/manual:enrol', $coursecontext)
+        ) {
             return ['code' => 'nopermission', 'message' => "$name: you don't have permission to enrol users in this course."];
         }
 
@@ -503,7 +539,6 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
             return ['code' => 'enrolled', 'message' => "$name: enrolled in the course."];
         }
         return ['code' => 'ok', 'message' => "$name: course access up to date."];
-
     } catch (Throwable $e) {
         debugging('local_workshops sync failed for participant ' . $participant->id . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
         return ['code' => 'error', 'message' => "$name: course sync failed (" . $e->getMessage() . ')'];
@@ -538,7 +573,8 @@ function local_workshops_send_attended_email(stdClass $workshop, stdClass $parti
         return ['code' => 'nouser', 'message' => "$name: no active Moodle account, attendance email not sent."];
     }
     $coursecontext = context_course::instance($course->id);
-    if (!is_enrolled($coursecontext, $user->id, '', true)) { // Active enrolment only: a suspended one can't open the link.
+    // Active enrolment only: a suspended one can't open the link.
+    if (!is_enrolled($coursecontext, $user->id, '', true)) {
         return ['code' => 'notenrolled', 'message' => "$name: not enrolled in the course, attendance email not sent."];
     }
 
@@ -553,7 +589,7 @@ function local_workshops_send_attended_email(stdClass $workshop, stdClass $parti
         '{username}'     => $user->username,
         '{workshopname}' => $workshop->workshopname,
         '{workshopdate}' => $date,
-        // escape => false: plain text for the subject/text body; s() below escapes for HTML.
+        // Escape => false: plain text for the subject/text body; s() below escapes for HTML.
         '{coursename}'   => format_string($course->fullname, true, ['context' => $coursecontext, 'escape' => false]),
         '{courseurl}'    => $courseurl,
         '{loginurl}'     => (new moodle_url('/login/index.php'))->out(false),
@@ -646,6 +682,8 @@ function local_workshops_sync_summary(array $summary): string {
 
 /**
  * Get delivery type badge HTML.
+ *
+ * @param string $type
  */
 function local_workshops_delivery_badge($type) {
     $classes = [
@@ -1034,8 +1072,11 @@ function local_workshops_send_confirmed_email(stdClass $workshop, stdClass $part
     $courseurl  = '';
     global $DB;
     if (!empty($workshop->courseid) && ($course = $DB->get_record('course', ['id' => $workshop->courseid]))) {
-        $coursename = format_string($course->fullname, true,
-            ['context' => context_course::instance($course->id), 'escape' => false]);
+        $coursename = format_string(
+            $course->fullname,
+            true,
+            ['context' => context_course::instance($course->id), 'escape' => false]
+        );
         $courseurl = (new moodle_url('/course/view.php', ['id' => $course->id]))->out(false);
     }
 
@@ -1058,8 +1099,11 @@ function local_workshops_send_confirmed_email(stdClass $workshop, stdClass $part
         '{coursename}'     => $coursename,
         '{courseurl}'      => $courseurl,
         '{loginurl}'       => (new moodle_url('/login/index.php'))->out(false),
-        '{sitename}'       => format_string($SITE->fullname, true,
-            ['context' => context_system::instance(), 'escape' => false]),
+        '{sitename}'       => format_string(
+            $SITE->fullname,
+            true,
+            ['context' => context_system::instance(), 'escape' => false]
+        ),
     ];
 
     $subject = trim((string)get_config('local_workshops', 'confirmedemailsubject'));
@@ -1178,13 +1222,19 @@ function local_workshops_send_booked_email(stdClass $workshop, stdClass $partici
         '{workshopname}'      => $workshop->workshopname,
         '{workshopdate}'      => local_workshops_date_summary($workshop, $tz),
         '{workshopwhen}'      => local_workshops_when_summary($workshop, $tz),
-        '{coursename}'        => format_string($course->fullname, true,
-            ['context' => context_course::instance($course->id), 'escape' => false]),
+        '{coursename}'        => format_string(
+            $course->fullname,
+            true,
+            ['context' => context_course::instance($course->id), 'escape' => false]
+        ),
         '{courseurl}'         => (new moodle_url('/course/view.php', ['id' => $course->id]))->out(false),
         '{loginurl}'          => (new moodle_url('/login/index.php'))->out(false),
         '{forgotpasswordurl}' => (new moodle_url('/login/forgot_password.php'))->out(false),
-        '{sitename}'          => format_string($SITE->fullname, true,
-            ['context' => context_system::instance(), 'escape' => false]),
+        '{sitename}'          => format_string(
+            $SITE->fullname,
+            true,
+            ['context' => context_system::instance(), 'escape' => false]
+        ),
     ];
 
     $subject = trim((string)get_config('local_workshops', 'bookedemailsubject'));

@@ -19,10 +19,8 @@
  *
  * @package    local_workshops
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Upgrade the plugin.
@@ -37,7 +35,7 @@ function xmldb_local_workshops_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026102300) {
-        // v1.0.33: linked-course access settings. Set defaults now so enrolment
+        // V1.0.33: linked-course access settings. Set defaults now so enrolment
         // works straight after upgrade, before anyone saves the settings page.
         if (get_config('local_workshops', 'autoenrol') === false) {
             set_config('autoenrol', 1, 'local_workshops');
@@ -52,7 +50,7 @@ function xmldb_local_workshops_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026110901) {
-        // v1.0.35: Attended email defaults (on), so it works before the settings page is saved.
+        // V1.0.35: Attended email defaults (on), so it works before the settings page is saved.
         if (get_config('local_workshops', 'attendedemail') === false) {
             set_config('attendedemail', 1, 'local_workshops');
         }
@@ -66,7 +64,7 @@ function xmldb_local_workshops_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026110902) {
-        // v1.0.37: reworded default attendance email. Replace only if the admin hasn't edited it.
+        // V1.0.37: reworded default attendance email. Replace only if the admin hasn't edited it.
         $olddefault = "Hi {firstname},\n\nThank you for attending {workshopname} on {workshopdate}.\n\n"
             . "The next step is to complete the survey and assessment for {coursename}. You can open the course here:\n\n"
             . "{courseurl}\n\nYour username is: {username}\n\n"
@@ -80,7 +78,7 @@ function xmldb_local_workshops_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026111300) {
-        // v1.0.40: Confirmed email defaults (on), so it works before the settings page is saved.
+        // V1.0.40: Confirmed email defaults (on), so it works before the settings page is saved.
         if (get_config('local_workshops', 'confirmedemail') === false) {
             set_config('confirmedemail', 1, 'local_workshops');
         }
@@ -94,7 +92,7 @@ function xmldb_local_workshops_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026111800) {
-        // v1.0.41: extra sessions (2 and 3) for multi-day webinars.
+        // V1.0.41: extra sessions (2 and 3) for multi-day webinars.
         $dbman = $DB->get_manager();
         $table = new xmldb_table('local_workshop_sessions');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -129,7 +127,7 @@ function xmldb_local_workshops_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026111801) {
-        // v1.0.42: Booked (welcome) email, on by default.
+        // V1.0.42: Booked (welcome) email, on by default.
         if (get_config('local_workshops', 'bookedemail') === false) {
             set_config('bookedemail', 1, 'local_workshops');
         }

@@ -19,10 +19,10 @@
  *
  * @package    local_workshops
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - http://moodle.org/.
 define('AJAX_SCRIPT', true);
 require_once('../../config.php');
 require_once($CFG->dirroot . '/local/workshops/lib.php');
@@ -39,22 +39,21 @@ header('Content-Type: application/json');
 
 try {
     switch ($action) {
-
         // ----------------------------------------
-        // save_participant (add or edit)
-        // ----------------------------------------
-        case 'save_participant': {
+        // Save_participant (add or edit)
+        // ----------------------------------------.
+        case 'save_participant':
             require_capability('local/workshops:manageparticipants', $context);
-            $workshopid    = required_param('workshopid',    PARAM_INT);
+            $workshopid    = required_param('workshopid', PARAM_INT);
             $participantid = optional_param('participantid', 0, PARAM_INT);
-            $firstname     = required_param('firstname',  PARAM_TEXT);
-            $lastname      = required_param('lastname',   PARAM_TEXT);
-            $email         = required_param('email',      PARAM_EMAIL);
+            $firstname     = required_param('firstname', PARAM_TEXT);
+            $lastname      = required_param('lastname', PARAM_TEXT);
+            $email         = required_param('email', PARAM_EMAIL);
             $organisation  = optional_param('organisation', '', PARAM_TEXT);
             $bookingstatus = optional_param('bookingstatus', 'Booked', PARAM_TEXT);
             $notes         = optional_param('notes', '', PARAM_TEXT);
 
-            // Validate email format
+            // Validate email format.
             if (!validate_email($email)) {
                 throw new moodle_exception('invalidemail');
             }
@@ -65,9 +64,13 @@ try {
             $moodleuser = local_workshops_find_user_by_email($email);
 
             if ($participantid > 0) {
-                // Update existing
-                $rec = $DB->get_record('local_workshop_participants',
-                    ['id' => $participantid, 'workshopid' => $workshopid], '*', MUST_EXIST);
+                // Update existing.
+                $rec = $DB->get_record(
+                    'local_workshop_participants',
+                    ['id' => $participantid, 'workshopid' => $workshopid],
+                    '*',
+                    MUST_EXIST
+                );
                 $previousstatus = $rec->bookingstatus;
                 $emailchanged = core_text::strtolower($rec->email) !== core_text::strtolower($email);
                 $rec->firstname     = $firstname;
@@ -82,11 +85,15 @@ try {
                 $DB->update_record('local_workshop_participants', $rec);
                 $message = 'Participant updated.';
             } else {
-                // Insert new
+                // Insert new.
                 $previousstatus = '';
-                if ($DB->record_exists_select('local_workshop_participants',
+                if (
+                    $DB->record_exists_select(
+                        'local_workshop_participants',
                         'workshopid = :wid AND ' . $DB->sql_equal('email', ':email', false),
-                        ['wid' => $workshopid, 'email' => $email])) {
+                        ['wid' => $workshopid, 'email' => $email]
+                    )
+                ) {
                     throw new moodle_exception('lw_alreadybooked', 'local_workshops');
                 }
                 $rec = (object)[
@@ -138,12 +145,11 @@ try {
 
             echo json_encode(['success' => true, 'id' => (int)$rec->id, 'sync' => $sync['code'], 'message' => $message]);
             break;
-        }
 
         // ----------------------------------------
-        // remove_participant
-        // ----------------------------------------
-        case 'remove_participant': {
+        // Remove_participant
+        // ----------------------------------------.
+        case 'remove_participant':
             require_capability('local/workshops:manageparticipants', $context);
             $participantid = required_param('participantid', PARAM_INT);
             $removed = $DB->get_record('local_workshop_participants', ['id' => $participantid]);
@@ -158,16 +164,15 @@ try {
             }
             echo json_encode(['success' => true, 'message' => get_string('participantremoved', 'local_workshops')]);
             break;
-        }
 
         // ----------------------------------------
-        // bulk_attendance
+        // Bulk_attendance
         // Ticked participants -> Attended.
         // Unticked participants -> 'No Show' when unticked=noshow; otherwise left
         // as they are, except anyone currently Attended reverts to Confirmed.
         // Cancelled bookings are never touched.
-        // ----------------------------------------
-        case 'bulk_attendance': {
+        // ----------------------------------------.
+        case 'bulk_attendance':
             require_capability('local/workshops:manageparticipants', $context);
             $workshopid = required_param('workshopid', PARAM_INT);
             $attended   = optional_param_array('attended', [], PARAM_INT);
@@ -179,8 +184,11 @@ try {
 
             core_php_time_limit::raise(300);
 
-            $participants = $DB->get_records('local_workshop_participants',
-                ['workshopid' => $workshopid], 'lastname, firstname');
+            $participants = $DB->get_records(
+                'local_workshop_participants',
+                ['workshopid' => $workshopid],
+                'lastname, firstname'
+            );
 
             $counts  = ['Attended' => 0, 'No Show' => 0, 'Confirmed' => 0];
             $summary = ['messages' => []];
@@ -229,9 +237,15 @@ try {
                 $message = 'Attendance saved. No changes.';
             } else {
                 $parts = [];
-                if ($counts['Attended'])  { $parts[] = $counts['Attended'] . ' marked Attended'; }
-                if ($counts['No Show'])   { $parts[] = $counts['No Show'] . ' marked No Show'; }
-                if ($counts['Confirmed']) { $parts[] = $counts['Confirmed'] . ' reverted to Confirmed'; }
+                if ($counts['Attended']) {
+                    $parts[] = $counts['Attended'] . ' marked Attended';
+                }
+                if ($counts['No Show']) {
+                    $parts[] = $counts['No Show'] . ' marked No Show';
+                }
+                if ($counts['Confirmed']) {
+                    $parts[] = $counts['Confirmed'] . ' reverted to Confirmed';
+                }
                 $message = 'Attendance saved: ' . implode(', ', $parts) . '.';
                 if (empty($summary['nocourse']) && empty($summary['disabled']) && !empty($summary['messages'])) {
                     $message .= ' ' . implode(' ', array_slice($summary['messages'], 0, 5));
@@ -247,12 +261,11 @@ try {
             echo json_encode(['success' => true, 'changed' => $changed, 'counts' => $counts,
                 'emailed' => $emailed, 'message' => $message]);
             break;
-        }
 
         // ----------------------------------------
-        // toggle_task
-        // ----------------------------------------
-        case 'toggle_task': {
+        // Toggle_task
+        // ----------------------------------------.
+        case 'toggle_task':
             require_capability('local/workshops:managetasks', $context);
             $taskid  = required_param('taskid', PARAM_INT);
             $checked = optional_param('checked', 0, PARAM_INT);
@@ -262,12 +275,11 @@ try {
             $DB->update_record('local_workshop_tasks', $task);
             echo json_encode(['success' => true, 'status' => $task->taskstatus]);
             break;
-        }
 
         // ----------------------------------------
-        // add_task
-        // ----------------------------------------
-        case 'add_task': {
+        // Add_task
+        // ----------------------------------------.
+        case 'add_task':
             require_capability('local/workshops:managetasks', $context);
             $workshopid = required_param('workshopid', PARAM_INT);
             $taskname   = required_param('taskname', PARAM_TEXT);
@@ -275,7 +287,8 @@ try {
             $notes      = optional_param('notes', '', PARAM_TEXT);
 
             $maxorder = $DB->get_field_sql(
-                'SELECT MAX(sortorder) FROM {local_workshop_tasks} WHERE workshopid = ?', [$workshopid]
+                'SELECT MAX(sortorder) FROM {local_workshop_tasks} WHERE workshopid = ?',
+                [$workshopid]
             );
             $rec = (object)[
                 'workshopid'    => $workshopid,
@@ -290,23 +303,21 @@ try {
             $newid = $DB->insert_record('local_workshop_tasks', $rec);
             echo json_encode(['success' => true, 'id' => $newid]);
             break;
-        }
 
         // ----------------------------------------
-        // delete_task
-        // ----------------------------------------
-        case 'delete_task': {
+        // Delete_task
+        // ----------------------------------------.
+        case 'delete_task':
             require_capability('local/workshops:managetasks', $context);
             $taskid = required_param('taskid', PARAM_INT);
             $DB->delete_records('local_workshop_tasks', ['id' => $taskid]);
             echo json_encode(['success' => true]);
             break;
-        }
 
         // ----------------------------------------
-        // upload_document (non-AJAX, form POST)
-        // ----------------------------------------
-        case 'upload_document': {
+        // Upload_document (non-AJAX, form POST)
+        // ----------------------------------------.
+        case 'upload_document':
             require_capability('local/workshops:managedocuments', $context);
             $workshopid   = required_param('workshopid', PARAM_INT);
             $documenttype = required_param('documenttype', PARAM_TEXT);
@@ -331,13 +342,25 @@ try {
                 'filename'  => $filename,
             ];
             // Remove old file with same name if exists.
-            $existingfile = $fs->get_file($fileinfo['contextid'], $fileinfo['component'], $fileinfo['filearea'], $fileinfo['itemid'], $fileinfo['filepath'], $fileinfo['filename']);
+            $existingfile = $fs->get_file(
+                $fileinfo['contextid'],
+                $fileinfo['component'],
+                $fileinfo['filearea'],
+                $fileinfo['itemid'],
+                $fileinfo['filepath'],
+                $fileinfo['filename']
+            );
             if ($existingfile) {
                 $existingfile->delete();
             }
             $storedfile = $fs->create_file_from_pathname($fileinfo, $tmppath);
             $fileurl = moodle_url::make_pluginfile_url(
-                $context->id, 'local_workshops', 'documents', $workshopid, '/', $filename
+                $context->id,
+                'local_workshops',
+                'documents',
+                $workshopid,
+                '/',
+                $filename
             )->out();
 
             $rec = (object)[
@@ -354,12 +377,11 @@ try {
             // Return JSON — cannot call redirect() from an AJAX_SCRIPT context.
             echo json_encode(['success' => true, 'message' => get_string('documentuploaded', 'local_workshops')]);
             break;
-        }
 
         // ----------------------------------------
-        // delete_document
-        // ----------------------------------------
-        case 'delete_document': {
+        // Delete_document
+        // ----------------------------------------.
+        case 'delete_document':
             require_capability('local/workshops:managedocuments', $context);
             $docid = required_param('docid', PARAM_INT);
             $doc   = $DB->get_record('local_workshop_documents', ['id' => $docid], '*', MUST_EXIST);
@@ -367,17 +389,18 @@ try {
             // Delete from file system.
             $fs = get_file_storage();
             $stored = $fs->get_file($context->id, 'local_workshops', 'documents', $doc->workshopid, '/', $doc->filename);
-            if ($stored) $stored->delete();
+            if ($stored) {
+                $stored->delete();
+            }
 
             $DB->delete_records('local_workshop_documents', ['id' => $docid]);
             echo json_encode(['success' => true, 'message' => get_string('documentdeleted', 'local_workshops')]);
             break;
-        }
 
         // ----------------------------------------
-        // download_document
-        // ----------------------------------------
-        case 'download_document': {
+        // Download_document
+        // ----------------------------------------.
+        case 'download_document':
             require_capability('local/workshops:view', $context);
             $docid = required_param('docid', PARAM_INT);
             $doc   = $DB->get_record('local_workshop_documents', ['id' => $docid], '*', MUST_EXIST);
@@ -389,12 +412,11 @@ try {
             }
             send_stored_file($stored, 86400, 0, true);
             break;
-        }
 
         // ----------------------------------------
-        // export_participants
-        // ----------------------------------------
-        case 'export_participants': {
+        // Export_participants
+        // ----------------------------------------.
+        case 'export_participants':
             require_capability('local/workshops:manageparticipants', $context);
             $workshopid = required_param('workshopid', PARAM_INT);
             $workshop   = $DB->get_record('local_workshops', ['id' => $workshopid], '*', MUST_EXIST);
@@ -417,12 +439,11 @@ try {
             }
             fclose($fh);
             exit;
-        }
 
         // ----------------------------------------
-        // get_groups — return Moodle groups for the workshop's linked course
-        // ----------------------------------------
-        case 'get_groups': {
+        // Get_groups — return Moodle groups for the workshop's linked course
+        // ----------------------------------------.
+        case 'get_groups':
             require_capability('local/workshops:manageparticipants', $context);
             $workshopid = required_param('workshopid', PARAM_INT);
             $workshop   = $DB->get_record('local_workshops', ['id' => $workshopid], '*', MUST_EXIST);
@@ -440,12 +461,11 @@ try {
             }
             echo json_encode(['success' => true, 'groups' => $result, 'haslinkedcourse' => true]);
             break;
-        }
 
         // ----------------------------------------
-        // enrol_group — enrol all members of a Moodle group as workshop participants
-        // ----------------------------------------
-        case 'enrol_group': {
+        // Enrol_group — enrol all members of a Moodle group as workshop participants
+        // ----------------------------------------.
+        case 'enrol_group':
             require_capability('local/workshops:manageparticipants', $context);
             $workshopid    = required_param('workshopid', PARAM_INT);
             $groupid       = required_param('groupid', PARAM_INT);
@@ -455,12 +475,12 @@ try {
             $workshop = $DB->get_record('local_workshops', ['id' => $workshopid], '*', MUST_EXIST);
             $group    = $DB->get_record('groups', ['id' => $groupid], '*', MUST_EXIST);
 
-            // Verify group belongs to the workshop's linked course
+            // Verify group belongs to the workshop's linked course.
             if ($workshop->courseid && (int)$group->courseid !== (int)$workshop->courseid) {
                 throw new moodle_exception('invalidgroup', 'local_workshops');
             }
 
-            // Get group members (active, non-deleted, non-suspended)
+            // Get group members (active, non-deleted, non-suspended).
             $members = $DB->get_records_sql(
                 "SELECT u.id, u.firstname, u.lastname, u.email
                  FROM {user} u
@@ -477,9 +497,11 @@ try {
             $nolink = false;
 
             foreach ($members as $u) {
-                // Skip if already a participant (by userid or by email)
-                $existsbyuser = $DB->record_exists('local_workshop_participants',
-                    ['workshopid' => $workshopid, 'userid' => $u->id]);
+                // Skip if already a participant (by userid or by email).
+                $existsbyuser = $DB->record_exists(
+                    'local_workshop_participants',
+                    ['workshopid' => $workshopid, 'userid' => $u->id]
+                );
                 $existsbyemail = !$existsbyuser && $DB->record_exists_sql(
                     "SELECT 1 FROM {local_workshop_participants} WHERE workshopid = :wid AND email = :email",
                     ['wid' => $workshopid, 'email' => $u->email]
@@ -489,7 +511,7 @@ try {
                     continue;
                 }
 
-                // Add as workshop participant
+                // Add as workshop participant.
                 $prec = (object)[
                     'workshopid'    => $workshopid,
                     'userid'        => $u->id,
@@ -550,12 +572,11 @@ try {
             }
             echo json_encode(['success' => true, 'added' => $added, 'skipped' => $skipped, 'message' => $msg . '.']);
             break;
-        }
 
         // ----------------------------------------
-        // get_workshops — return all workshops for the availability condition form
-        // ----------------------------------------
-        case 'get_workshops': {
+        // Get_workshops — return all workshops for the availability condition form
+        // ----------------------------------------.
+        case 'get_workshops':
             require_capability('local/workshops:view', $context);
             $workshops = $DB->get_records_sql(
                 "SELECT id, workshopname, workshopcode, status, startdatetime
@@ -575,7 +596,6 @@ try {
             }
             echo json_encode(['success' => true, 'workshops' => $result]);
             break;
-        }
 
         default:
             throw new moodle_exception('invalidaction', 'local_workshops');

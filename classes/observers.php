@@ -24,8 +24,6 @@
 
 namespace local_workshops;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Listens for Moodle core events and syncs Workshop Scheduler booking statuses.
  */

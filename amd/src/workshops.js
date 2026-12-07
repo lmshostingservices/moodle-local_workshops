@@ -5,24 +5,35 @@ define(['jquery'], function($) {
     'use strict';
 
     var workshopId = 0;
-    var sesskey    = '';
+    var sesskey = '';
 
     /**
      * Show a temporary toast notification.
+     * @param {string} message
+     * @param {string} type
      */
     function showToast(message, type) {
         var cls = 'lw-toast';
-        if (type === 'error') cls += ' lw-toast-error';
-        if (type === 'info')  cls += ' lw-toast-info';
+        if (type === 'error') {
+            cls += ' lw-toast-error';
+        }
+        if (type === 'info') {
+            cls += ' lw-toast-info';
+        }
         var toast = $('<div class="' + cls + '"></div>').text(message);
         $('body').append(toast);
         setTimeout(function() {
-            toast.fadeOut(300, function() { toast.remove(); });
+            toast.fadeOut(300, function() {
+                toast.remove();
+            });
         }, 3000);
     }
 
     /**
      * Send AJAX request to ajax.php
+     * @param {Object} data
+     * @param {Function} onSuccess
+     * @param {Function} onError
      */
     function ajaxRequest(data, onSuccess, onError) {
         data.sesskey = sesskey;
@@ -33,18 +44,31 @@ define(['jquery'], function($) {
             dataType: 'json',
             success: function(response) {
                 if (response && response.success) {
-                    if (onSuccess) onSuccess(response);
+                    if (onSuccess) {
+                        onSuccess(response);
+                    }
                 } else {
                     var msg = (response && response.error) ? response.error : 'An error occurred.';
-                    if (onError) onError(msg);
-                    else showToast(msg, 'error');
+                    if (onError) {
+                        onError(msg);
+                    } else {
+                        showToast(msg, 'error');
+                    }
                 }
             },
             error: function(xhr) {
                 var msg = 'Request failed.';
-                try { var r = JSON.parse(xhr.responseText); if (r.error) msg = r.error; } catch(e){}
-                if (onError) onError(msg);
-                else showToast(msg, 'error');
+                try {
+                    var r = JSON.parse(xhr.responseText);
+                    if (r.error) {
+                    msg = r.error;
+                }
+} catch (e) { /* Ignored. */ }
+                if (onError) {
+                    onError(msg);
+                } else {
+                    showToast(msg, 'error');
+                }
             }
         });
     }
@@ -53,8 +77,10 @@ define(['jquery'], function($) {
      * Initialise the manage.php page (delete confirmations).
      */
     function initManagePage() {
+        // eslint-disable-next-line consistent-return
         $(document).on('click', '.lw-confirm-delete', function(e) {
             var msg = $(this).data('confirm') || 'Are you sure?';
+            // eslint-disable-next-line no-alert
             if (!confirm(msg)) {
                 e.preventDefault();
                 return false;
@@ -64,10 +90,12 @@ define(['jquery'], function($) {
 
     /**
      * Initialise the view.php page.
+     * @param {number} wid
+     * @param {*} sk
      */
     function initViewPage(wid, sk) {
         workshopId = wid;
-        sesskey    = sk;
+        sesskey = sk;
 
         // ----- PARTICIPANTS -----
         initParticipantModal();
@@ -76,11 +104,16 @@ define(['jquery'], function($) {
 
         // Remove participant
         $(document).on('click', '.lw-remove-participant', function() {
-            if (!confirm('Remove this participant?')) return;
+            // eslint-disable-next-line no-alert
+            if (!confirm('Remove this participant?')) {
+                return;
+            }
             var pid = $(this).data('id');
             var row = $(this).closest('tr');
             ajaxRequest({action: 'remove_participant', participantid: pid}, function() {
-                row.fadeOut(300, function() { row.remove(); });
+                row.fadeOut(300, function() {
+                    row.remove();
+                });
                 showToast('Participant removed.');
             });
         });
@@ -101,16 +134,18 @@ define(['jquery'], function($) {
 
         // ----- TASKS -----
         $(document).on('change', '.lw-task-toggle', function() {
-            var taskid  = $(this).data('taskid');
+            var taskid = $(this).data('taskid');
             var checked = $(this).is(':checked') ? 1 : 0;
-            var item    = $(this).closest('.lw-task-item');
+            var item = $(this).closest('.lw-task-item');
             ajaxRequest({action: 'toggle_task', taskid: taskid, checked: checked}, function(resp) {
                 if (resp.status === 'Complete') {
                     item.addClass('lw-task-complete');
-                    item.find('.lw-badge').removeClass('lw-badge-draft lw-badge-scheduled').addClass('lw-badge-completed').text('Complete');
+                    item.find('.lw-badge').removeClass('lw-badge-draft lw-badge-scheduled')
+                        .addClass('lw-badge-completed').text('Complete');
                 } else {
                     item.removeClass('lw-task-complete');
-                    item.find('.lw-badge').removeClass('lw-badge-completed lw-badge-scheduled').addClass('lw-badge-draft').text('Pending');
+                    item.find('.lw-badge').removeClass('lw-badge-completed lw-badge-scheduled')
+                        .addClass('lw-badge-draft').text('Pending');
                 }
                 updateProgressBar();
             });
@@ -118,11 +153,17 @@ define(['jquery'], function($) {
 
         // Delete task
         $(document).on('click', '.lw-delete-task', function() {
-            if (!confirm('Remove this task?')) return;
+            // eslint-disable-next-line no-alert
+            if (!confirm('Remove this task?')) {
+                return;
+            }
             var taskid = $(this).data('id');
-            var item   = $(this).closest('.lw-task-item');
+            var item = $(this).closest('.lw-task-item');
             ajaxRequest({action: 'delete_task', taskid: taskid}, function() {
-                item.fadeOut(300, function() { item.remove(); updateProgressBar(); });
+                item.fadeOut(300, function() {
+                    item.remove();
+                    updateProgressBar();
+                });
                 showToast('Task removed.');
             });
         });
@@ -140,10 +181,14 @@ define(['jquery'], function($) {
             e.preventDefault();
             var formdata = $(this).serializeArray();
             var data = {action: 'add_task', workshopid: workshopId};
-            $.each(formdata, function(i, f) { data[f.name] = f.value; });
+            $.each(formdata, function(i, f) {
+                data[f.name] = f.value;
+            });
             ajaxRequest(data, function() {
                 showToast('Task added. Reloading...', 'info');
-                setTimeout(function() { location.reload(); }, 800);
+                setTimeout(function() {
+                    location.reload();
+}, 800);
             });
         });
 
@@ -167,12 +212,14 @@ define(['jquery'], function($) {
                     var resp = JSON.parse(xhr.responseText);
                     if (resp && resp.success) {
                         showToast(resp.message || 'Document uploaded.', 'info');
-                        setTimeout(function() { location.reload(); }, 800);
+                        setTimeout(function() {
+                            location.reload();
+}, 800);
                     } else {
                         var msg = (resp && resp.error) ? resp.error : 'Upload failed.';
                         showToast(msg, 'error');
                     }
-                } catch(ex) {
+                } catch (ex) {
                     showToast('Upload failed.', 'error');
                 }
             };
@@ -184,11 +231,16 @@ define(['jquery'], function($) {
         });
 
         $(document).on('click', '.lw-delete-doc', function() {
-            if (!confirm('Delete this document?')) return;
+            // eslint-disable-next-line no-alert
+            if (!confirm('Delete this document?')) {
+                return;
+            }
             var docid = $(this).data('id');
-            var row   = $(this).closest('tr');
+            var row = $(this).closest('tr');
             ajaxRequest({action: 'delete_document', docid: docid}, function() {
-                row.fadeOut(300, function() { row.remove(); });
+                row.fadeOut(300, function() {
+                    row.remove();
+                });
                 showToast('Document deleted.');
             });
         });
@@ -213,11 +265,15 @@ define(['jquery'], function($) {
             e.preventDefault();
             var formdata = $(this).serializeArray();
             var data = {action: 'save_participant', workshopid: workshopId};
-            $.each(formdata, function(i, f) { data[f.name] = f.value; });
+            $.each(formdata, function(i, f) {
+                data[f.name] = f.value;
+            });
             ajaxRequest(data, function(resp) {
                 $('#lw-participant-modal').hide();
                 showToast(resp.message || 'Participant saved. Reloading...');
-                setTimeout(function() { location.reload(); }, 800);
+                setTimeout(function() {
+                    location.reload();
+}, 800);
             });
         });
     }
@@ -231,16 +287,18 @@ define(['jquery'], function($) {
      * Set up the "Enrol from Group" modal.
      */
     function initGroupEnrolModal() {
-        var $modal  = $('#lw-group-modal');
-        if (!$modal.length) return; // No linked course — button not rendered
+        var $modal = $('#lw-group-modal');
+        if (!$modal.length) {
+            return;
+        } // No linked course — button not rendered
 
-        var $btn    = $('#lw-btn-enrol-group');
+        var $btn = $('#lw-btn-enrol-group');
         var $select = $('#lw-group-select');
-        var $count  = $('#lw-group-member-count');
-        var $form   = $('#lw-group-form');
-        var $loading   = $('#lw-group-loading');
-        var $noGroups  = $('#lw-group-no-groups');
-        var $noCourse  = $('#lw-group-no-course');
+        var $count = $('#lw-group-member-count');
+        var $form = $('#lw-group-form');
+        var $loading = $('#lw-group-loading');
+        var $noGroups = $('#lw-group-no-groups');
+        var $noCourse = $('#lw-group-no-course');
         var $submitBtn = $('#lw-group-submit');
 
         // Open modal and load groups
@@ -271,7 +329,8 @@ define(['jquery'], function($) {
                 $.each(resp.groups, function(i, g) {
                     groupCounts[g.id] = g.count;
                     $select.append(
-                        $('<option></option>').val(g.id).text(g.name + ' (' + g.count + ' member' + (g.count !== 1 ? 's' : '') + ')')
+                        $('<option></option>').val(g.id)
+                            .text(g.name + ' (' + g.count + ' member' + (g.count !== 1 ? 's' : '') + ')')
                     );
                 });
 
@@ -291,8 +350,11 @@ define(['jquery'], function($) {
             updateMemberCount();
         });
 
+        /**
+         *
+         */
         function updateMemberCount() {
-            var gid   = $select.val();
+            var gid = $select.val();
             var count = groupCounts[gid] !== undefined ? groupCounts[gid] : 0;
             $count.text(count + ' member' + (count !== 1 ? 's' : '') + ' will be processed.');
         }
@@ -306,10 +368,13 @@ define(['jquery'], function($) {
         $form.on('submit', function(e) {
             e.preventDefault();
             var groupid = $select.val();
-            if (!groupid) { showToast('Please select a group.', 'error'); return; }
+            if (!groupid) {
+                showToast('Please select a group.', 'error');
+                return;
+            }
 
             var bookingstatus = $form.find('select[name="bookingstatus"]').val();
-            var enrolcourse   = $form.find('#lw-enrol-course-chk').is(':checked') ? 1 : 0;
+            var enrolcourse = $form.find('#lw-enrol-course-chk').is(':checked') ? 1 : 0;
 
             $submitBtn.prop('disabled', true).text('Enrolling...');
 
@@ -323,7 +388,9 @@ define(['jquery'], function($) {
                 $modal.hide();
                 $submitBtn.prop('disabled', false).text('Enrol Group');
                 showToast(resp.message || 'Group enrolled.', 'info');
-                setTimeout(function() { location.reload(); }, 900);
+                setTimeout(function() {
+                    location.reload();
+}, 900);
             }, function(err) {
                 $submitBtn.prop('disabled', false).text('Enrol Group');
                 showToast('Error: ' + err, 'error');
@@ -336,9 +403,11 @@ define(['jquery'], function($) {
      */
     function initAttendanceModal() {
         var $modal = $('#lw-attendance-modal');
-        if (!$modal.length) return; // No participants — button/modal not rendered
+        if (!$modal.length) {
+            return;
+        } // No participants — button/modal not rendered
 
-        var $form   = $('#lw-attendance-form');
+        var $form = $('#lw-attendance-form');
         var $submit = $('#lw-att-submit');
         var $search = $('#lw-att-search');
         var $master = $('#lw-att-master');
@@ -349,15 +418,21 @@ define(['jquery'], function($) {
             initial[this.value] = this.checked;
         });
 
+        /**
+         *
+         */
         function visibleChecks() {
             return $form.find('.lw-att-row:visible .lw-att-chk');
         }
 
+        /**
+         *
+         */
         function updateCount() {
-            var all      = $form.find('.lw-att-chk');
+            var all = $form.find('.lw-att-chk');
             var selected = all.filter(':checked').length;
             $('#lw-att-count').text(selected + ' of ' + all.length + ' selected');
-            var vis    = visibleChecks();
+            var vis = visibleChecks();
             var visSel = vis.filter(':checked').length;
             $master.prop('checked', vis.length > 0 && visSel === vis.length);
             $master.prop('indeterminate', visSel > 0 && visSel < vis.length);
@@ -406,7 +481,9 @@ define(['jquery'], function($) {
 
         // Click anywhere on a row to toggle it.
         $form.on('click', '.lw-att-row td', function(e) {
-            if ($(e.target).is('input, label')) return;
+            if ($(e.target).is('input, label')) {
+                return;
+            }
             var chk = $(this).closest('tr').find('.lw-att-chk')[0];
             chk.checked = !chk.checked;
             updateCount();
@@ -423,17 +500,22 @@ define(['jquery'], function($) {
 
         // Stop Enter in the filter box submitting the form.
         $search.on('keydown', function(e) {
-            if (e.key === 'Enter') e.preventDefault();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+            }
         });
 
         $form.on('submit', function(e) {
             e.preventDefault();
             var ids = [];
-            $form.find('.lw-att-chk:checked').each(function() { ids.push(this.value); });
+            $form.find('.lw-att-chk:checked').each(function() {
+                ids.push(this.value);
+            });
             var unticked = $('#lw-att-unticked').val();
 
             if (unticked === 'noshow') {
                 var noshow = $form.find('.lw-att-chk').length - ids.length;
+                // eslint-disable-next-line no-alert
                 if (noshow > 0 && !confirm(noshow + ' unticked participant' + (noshow !== 1 ? 's' : '') +
                         ' will be marked No Show. Continue?')) {
                     return;
@@ -444,13 +526,15 @@ define(['jquery'], function($) {
             ajaxRequest({
                 action:     'bulk_attendance',
                 workshopid: workshopId,
-                attended:   ids, // jQuery serialises as attended[]=..
+                attended:   ids, // JQuery serialises as attended[]=..
                 unticked:   unticked,
                 sendemail:  ($('#lw-att-sendemail').length && !$('#lw-att-sendemail').is(':checked')) ? 0 : 1
             }, function(resp) {
                 $modal.hide();
                 showToast(resp.message || 'Attendance saved.', 'info');
-                setTimeout(function() { location.reload(); }, 2500);
+                setTimeout(function() {
+                    location.reload();
+}, 2500);
             }, function(err) {
                 $submit.prop('disabled', false).text('Save Attendance');
                 showToast('Error: ' + err, 'error');
@@ -462,9 +546,11 @@ define(['jquery'], function($) {
      * Recalculate and update the progress bar.
      */
     function updateProgressBar() {
-        var total     = $('.lw-task-item').length;
+        var total = $('.lw-task-item').length;
         var completed = $('.lw-task-item.lw-task-complete').length;
-        if (total === 0) return;
+        if (total === 0) {
+            return;
+        }
         var pct = Math.round((completed / total) * 100);
         $('.lw-progress-fill').css('width', pct + '%');
         $('.lw-progress-label').text(completed + ' / ' + total + ' tasks complete (' + pct + '%)');
@@ -478,4 +564,4 @@ define(['jquery'], function($) {
             initViewPage(wid, sk);
         }
     };
-});
+                });

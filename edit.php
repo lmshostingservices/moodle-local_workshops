@@ -19,10 +19,10 @@
  *
  * @package    local_workshops
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - http://moodle.org/.
 require_once('../../config.php');
 require_once($CFG->libdir . '/formslib.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -54,7 +54,7 @@ if ($id) {
 // Handle delete.
 if ($delete && $id && confirm_sesskey()) {
     require_capability('local/workshops:delete', $context);
-    $DB->delete_records('local_workshop_tasks',        ['workshopid' => $id]);
+    $DB->delete_records('local_workshop_tasks', ['workshopid' => $id]);
     $DB->delete_records('local_workshop_participants', ['workshopid' => $id]);
     // Delete stored files for documents.
     $docs = $DB->get_records('local_workshop_documents', ['workshopid' => $id]);
@@ -68,14 +68,25 @@ if ($delete && $id && confirm_sesskey()) {
     $DB->delete_records('local_workshop_documents', ['workshopid' => $id]);
     $DB->delete_records('local_workshop_sessions', ['workshopid' => $id]);
     $DB->delete_records('local_workshops', ['id' => $id]);
-    redirect(new moodle_url('/local/workshops/manage.php'),
-        get_string('workshopdeleted', 'local_workshops'), null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/local/workshops/manage.php'),
+        get_string('workshopdeleted', 'local_workshops'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
-// =====================
 // Form definition
-// =====================
+// =====================.
+/**
+ * Local workshops edit form.
+ *
+ * @package    local_workshops
+ */
 class local_workshops_edit_form extends moodleform {
+    /**
+     * Definition.
+     */
     protected function definition() {
         global $DB;
         $mform = $this->_form;
@@ -83,12 +94,12 @@ class local_workshops_edit_form extends moodleform {
 
         $mform->addElement('header', 'workshopinfo', get_string('workshopinformation', 'local_workshops'));
 
-        // Workshop Name
+        // Workshop Name.
         $mform->addElement('text', 'workshopname', get_string('workshopname', 'local_workshops'), ['size' => 60]);
         $mform->setType('workshopname', PARAM_TEXT);
         $mform->addRule('workshopname', null, 'required', null, 'client');
 
-        // Program
+        // Program.
         $programs = local_workshops_get_programs();
         $programopts = ['' => get_string('allprograms', 'local_workshops')];
         foreach ($programs as $p) {
@@ -97,44 +108,56 @@ class local_workshops_edit_form extends moodleform {
         $mform->addElement('select', 'program', get_string('program', 'local_workshops'), $programopts);
         $mform->setType('program', PARAM_TEXT);
 
-        // Linked Moodle Course
+        // Linked Moodle Course.
         $courses = $DB->get_records_menu('course', null, 'fullname ASC', 'id, fullname');
         $courseopts = [0 => get_string('nocourse', 'local_workshops')] + $courses;
         $mform->addElement('select', 'courseid', get_string('linkedcourse', 'local_workshops'), $courseopts);
         $mform->setType('courseid', PARAM_INT);
 
-        // Trainers (multi-select)
+        // Trainers (multi-select).
         $trainers = $DB->get_records_sql(
             "SELECT id, firstname, lastname FROM {user} WHERE deleted=0 AND suspended=0 ORDER BY lastname, firstname",
-            [], 0, 500
+            [],
+            0,
+            500
         );
         $traineropts = [];
         foreach ($trainers as $t) {
             $traineropts[$t->id] = fullname($t);
         }
-        $mform->addElement('autocomplete', 'trainerids', get_string('trainers', 'local_workshops'), $traineropts,
-            ['multiple' => true, 'noselectionstring' => get_string('alltrainers', 'local_workshops')]);
+        $mform->addElement(
+            'autocomplete',
+            'trainerids',
+            get_string('trainers', 'local_workshops'),
+            $traineropts,
+            ['multiple' => true, 'noselectionstring' => get_string('alltrainers', 'local_workshops')]
+        );
         $mform->setType('trainerids', PARAM_INT);
 
-        // Delivery Type
+        // Delivery Type.
         $deliveries = local_workshops_get_delivery_types();
         $deliveryopts = array_combine($deliveries, $deliveries);
         $mform->addElement('select', 'deliverytype', get_string('deliverytype', 'local_workshops'), $deliveryopts);
         $mform->setType('deliverytype', PARAM_TEXT);
         $mform->setDefault('deliverytype', 'Face-to-Face');
 
-        // Status
+        // Status.
         $statuses = local_workshops_get_statuses();
         $statusopts = array_combine($statuses, $statuses);
         $mform->addElement('select', 'status', get_string('status', 'local_workshops'), $statusopts);
         $mform->setType('status', PARAM_TEXT);
         $mform->setDefault('status', 'Draft');
 
-        // Dates
-        $mform->addElement('date_time_selector', 'startdatetime', get_string('startdatetime', 'local_workshops'), ['optional' => true]);
-        $mform->addElement('date_time_selector', 'enddatetime',   get_string('enddatetime',   'local_workshops'), ['optional' => true]);
+        // Dates.
+        $mform->addElement(
+            'date_time_selector',
+            'startdatetime',
+            get_string('startdatetime', 'local_workshops'),
+            ['optional' => true]
+        );
+        $mform->addElement('date_time_selector', 'enddatetime', get_string('enddatetime', 'local_workshops'), ['optional' => true]);
 
-        // Webinar Connection Details section — hidden for Face-to-Face
+        // Webinar Connection Details section — hidden for Face-to-Face.
         $mform->addElement('header', 'webinarinfo', 'Webinar Connection Details');
         $mform->addElement('text', 'teamslink', get_string('teamslink', 'local_workshops'), ['size' => 80]);
         // Not PARAM_URL: it silently blanks anything it rejects (e.g. a stray space copied
@@ -148,13 +171,13 @@ class local_workshops_edit_form extends moodleform {
         $mform->addElement('text', 'webinarpasscode', get_string('webinarpasscode', 'local_workshops'), ['size' => 40]);
         $mform->setType('webinarpasscode', PARAM_TEXT);
         $mform->addElement('static', 'webinarhelp', '', get_string('webinarhelp', 'local_workshops'));
-        // Hide the entire Webinar section when Face-to-Face is selected
-        $mform->hideIf('webinarinfo',      'deliverytype', 'eq', 'Face-to-Face');
-        $mform->hideIf('teamslink',        'deliverytype', 'eq', 'Face-to-Face');
-        $mform->hideIf('webinarplatform',  'deliverytype', 'eq', 'Face-to-Face');
+        // Hide the entire Webinar section when Face-to-Face is selected.
+        $mform->hideIf('webinarinfo', 'deliverytype', 'eq', 'Face-to-Face');
+        $mform->hideIf('teamslink', 'deliverytype', 'eq', 'Face-to-Face');
+        $mform->hideIf('webinarplatform', 'deliverytype', 'eq', 'Face-to-Face');
         $mform->hideIf('webinarmeetingid', 'deliverytype', 'eq', 'Face-to-Face');
-        $mform->hideIf('webinarpasscode',  'deliverytype', 'eq', 'Face-to-Face');
-        $mform->hideIf('webinarhelp',      'deliverytype', 'eq', 'Face-to-Face');
+        $mform->hideIf('webinarpasscode', 'deliverytype', 'eq', 'Face-to-Face');
+        $mform->hideIf('webinarhelp', 'deliverytype', 'eq', 'Face-to-Face');
 
         // Additional sessions (2 and 3) for multi-day webinars — hidden for Face-to-Face.
         $mform->addElement('header', 'sessionsinfo', get_string('additionalsessions', 'local_workshops'));
@@ -162,9 +185,17 @@ class local_workshops_edit_form extends moodleform {
         $mform->hideIf('sessionsinfo', 'deliverytype', 'eq', 'Face-to-Face');
         for ($n = 2; $n <= LOCAL_WORKSHOPS_MAX_SESSIONS; $n++) {
             $a = $n;
-            $mform->addElement('static', "s{$n}heading", '', html_writer::tag('h5', get_string('sessionn', 'local_workshops', $a),
-                ['class' => 'mt-3 mb-0']));
-            $mform->addElement('date_time_selector', "s{$n}start", get_string('sessionstart', 'local_workshops'), ['optional' => true]);
+            $mform->addElement('static', "s{$n}heading", '', html_writer::tag(
+                'h5',
+                get_string('sessionn', 'local_workshops', $a),
+                ['class' => 'mt-3 mb-0']
+            ));
+            $mform->addElement(
+                'date_time_selector',
+                "s{$n}start",
+                get_string('sessionstart', 'local_workshops'),
+                ['optional' => true]
+            );
             $mform->addElement('date_time_selector', "s{$n}end", get_string('sessionend', 'local_workshops'), ['optional' => true]);
             $mform->addElement('text', "s{$n}url", get_string('teamslink', 'local_workshops'), ['size' => 80]);
             $mform->setType("s{$n}url", PARAM_TEXT);
@@ -186,51 +217,67 @@ class local_workshops_edit_form extends moodleform {
             }
         }
 
-        // Location & Logistics section — hidden for Webinar
+        // Location & Logistics section — hidden for Webinar.
         $mform->addElement('header', 'locationinfo', 'Location & Logistics');
-        $mform->addElement('text', 'venue',   get_string('venue', 'local_workshops'),   ['size' => 60]);
+        $mform->addElement('text', 'venue', get_string('venue', 'local_workshops'), ['size' => 60]);
         $mform->setType('venue', PARAM_TEXT);
-        $mform->addElement('text', 'room',    get_string('room', 'local_workshops'),    ['size' => 40]);
+        $mform->addElement('text', 'room', get_string('room', 'local_workshops'), ['size' => 40]);
         $mform->setType('room', PARAM_TEXT);
         $mform->addElement('textarea', 'address', get_string('address', 'local_workshops'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('address', PARAM_TEXT);
-        // Hide the entire Location section for Webinar-only delivery
+        // Hide the entire Location section for Webinar-only delivery.
         $mform->hideIf('locationinfo', 'deliverytype', 'eq', 'Webinar');
-        $mform->hideIf('venue',        'deliverytype', 'eq', 'Webinar');
-        $mform->hideIf('room',         'deliverytype', 'eq', 'Webinar');
-        $mform->hideIf('address',      'deliverytype', 'eq', 'Webinar');
+        $mform->hideIf('venue', 'deliverytype', 'eq', 'Webinar');
+        $mform->hideIf('room', 'deliverytype', 'eq', 'Webinar');
+        $mform->hideIf('address', 'deliverytype', 'eq', 'Webinar');
 
-        // Catering
+        // Catering.
         $mform->addElement('checkbox', 'cateringrequired', get_string('cateringrequired', 'local_workshops'));
-        $mform->addElement('textarea', 'cateringnotes', get_string('cateringnotes', 'local_workshops'), ['rows' => 3, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'cateringnotes',
+            get_string('cateringnotes', 'local_workshops'),
+            ['rows' => 3, 'cols' => 60]
+        );
         $mform->setType('cateringnotes', PARAM_TEXT);
         $mform->disabledIf('cateringnotes', 'cateringrequired');
 
-        // Customer
+        // Customer.
         $mform->addElement('header', 'customerinfo', 'Customer Information');
-        $mform->addElement('text', 'customername',    get_string('customername', 'local_workshops'),    ['size' => 60]);
+        $mform->addElement('text', 'customername', get_string('customername', 'local_workshops'), ['size' => 60]);
         $mform->setType('customername', PARAM_TEXT);
         $mform->addElement('text', 'customercontact', get_string('customercontact', 'local_workshops'), ['size' => 60]);
         $mform->setType('customercontact', PARAM_TEXT);
 
-        // Capacity
+        // Capacity.
         $mform->addElement('text', 'capacity', get_string('capacity', 'local_workshops'), ['size' => 8]);
         $mform->setType('capacity', PARAM_INT);
 
-        // Notes
+        // Notes.
         $mform->addElement('header', 'otherinfo', 'Other Information');
-        $mform->addElement('textarea', 'specialrequirements', get_string('specialrequirements', 'local_workshops'), ['rows' => 4, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'specialrequirements',
+            get_string('specialrequirements', 'local_workshops'),
+            ['rows' => 4, 'cols' => 60]
+        );
         $mform->setType('specialrequirements', PARAM_TEXT);
         $mform->addElement('textarea', 'notes', get_string('notes', 'local_workshops'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
-        // Hidden id
+        // Hidden id.
         $mform->addElement('hidden', 'id', 0);
         $mform->setType('id', PARAM_INT);
 
         $this->add_action_buttons(true, get_string('save', 'local_workshops'));
     }
 
+    /**
+     * Validation.
+     *
+     * @param \stdClass $data
+     * @param mixed $files
+     */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
         if (empty($data['workshopname'])) {
@@ -282,7 +329,10 @@ if ($workshop) {
     $formdata = (array)$workshop;
     // Load trainer IDs from junction table.
     $formdata['trainerids'] = $DB->get_fieldset_select(
-        'local_workshop_trainers', 'userid', 'workshopid = :wid', ['wid' => $workshop->id]
+        'local_workshop_trainers',
+        'userid',
+        'workshopid = :wid',
+        ['wid' => $workshop->id]
     );
     foreach ($DB->get_records('local_workshop_sessions', ['workshopid' => $workshop->id]) as $sess) {
         $n = (int)$sess->sessionno;
@@ -300,7 +350,7 @@ if ($mform->is_cancelled()) {
     redirect(new moodle_url('/local/workshops/manage.php'));
 } else if ($data = $mform->get_data()) {
     $now = time();
-    $isNew = empty($data->id);
+    $isnew = empty($data->id);
 
     $record = new stdClass();
     $record->workshopname       = $data->workshopname;
@@ -326,7 +376,7 @@ if ($mform->is_cancelled()) {
     $record->capacity           = !empty($data->capacity) ? (int)$data->capacity : null;
     $record->timemodified       = $now;
 
-    if ($isNew) {
+    if ($isnew) {
         $record->workshopcode  = local_workshops_generate_code();
         $record->timecreated   = $now;
         $record->id = $DB->insert_record('local_workshops', $record);
@@ -378,11 +428,13 @@ if ($mform->is_cancelled()) {
 
     redirect(
         new moodle_url('/local/workshops/view.php', ['id' => $record->id]),
-        get_string('workshopsaved', 'local_workshops'), null, \core\output\notification::NOTIFY_SUCCESS
+        get_string('workshopsaved', 'local_workshops'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
     );
 }
 
-// admin_externalpage_setup() anchored this page in the admin tree (the 'Manage' node in
+// Admin_externalpage_setup() anchored this page in the admin tree (the 'Manage' node in
 // edit mode, the 'Create' node in create mode) and set the 'admin' layout. Override
 // URL/title/heading so an EDIT (id present) reads correctly.
 $PAGE->set_url('/local/workshops/edit.php', $id ? ['id' => $id] : []);
@@ -400,13 +452,13 @@ $mform->display();
 // deliverytype select.
 //
 // Fieldset IDs:  id_webinarinfo   (Webinar Connection Details section)
-//                id_locationinfo  (Location & Logistics section)
+// id_locationinfo  (Location & Logistics section)
 // Select name:   deliverytype     (Face-to-Face | Webinar | Hybrid)
 //
 // Rules:
-//   Face-to-Face → show location section, hide webinar section
-//   Webinar      → hide location section, show webinar section
-//   Hybrid       → show both sections
+// Face-to-Face → show location section, hide webinar section
+// Webinar      → hide location section, show webinar section
+// Hybrid       → show both sections.
 echo '<script>
 (function () {
     "use strict";

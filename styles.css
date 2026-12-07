@@ -9,8 +9,6 @@
 
 /* Page header */
 .lw-page-header {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -29,8 +27,6 @@
     font-weight: 600;
 }
 .lw-page-header-actions {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -40,8 +36,6 @@
     flex-wrap: wrap;
 }
 .lw-settings-btn {
-    display: -webkit-inline-box;
-    display: -ms-inline-flexbox;
     display: inline-flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -62,8 +56,6 @@
     padding-top: 0.25rem;
 }
 .lw-form-check label {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -88,8 +80,6 @@
 
 /* Workshop header */
 .lw-workshop-header {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -105,8 +95,6 @@
     border-bottom: 1px solid #dee2e6;
 }
 .lw-workshop-title {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -121,8 +109,6 @@
     font-weight: 600;
 }
 .lw-workshop-header-right {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -146,8 +132,6 @@
 
 /* Tabs */
 .lw-tabs {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     border-bottom: 2px solid #dee2e6;
     margin-bottom: 1.5rem;
@@ -191,26 +175,84 @@
     white-space: nowrap;
     line-height: 1.4;
 }
-.lw-badge-draft        { background: #e9ecef; color: #495057; }
-.lw-badge-planned      { background: #cce5ff; color: #004085; }
-.lw-badge-scheduled    { background: #d4edda; color: #155724; }
-.lw-badge-inprogress   { background: #fff3cd; color: #856404; }
-.lw-badge-confirmed    { background: #d4edda; color: #155724; }
-.lw-badge-waitlistopen { background: #e2ccf7; color: #5a2d91; }
-.lw-badge-completed    { background: #198754; color: #fff; }
-.lw-badge-cancelled    { background: #f8d7da; color: #721c24; }
-.lw-badge-postponed    { background: #fff3cd; color: #856404; }
-.lw-badge-f2f          { background: #e3d5f5; color: #4a1f8c; }
-.lw-badge-webinar      { background: #d5eaf5; color: #0a5c8f; }
-.lw-badge-hybrid       { background: #f5e6d5; color: #8f4f0a; }
+.lw-badge-draft {
+    background: #e9ecef;
+    color: #495057;
+}
+.lw-badge-planned {
+    background: #cce5ff;
+    color: #004085;
+}
+.lw-badge-scheduled {
+    background: #d4edda;
+    color: #155724;
+}
+.lw-badge-inprogress {
+    background: #fff3cd;
+    color: #856404;
+}
+.lw-badge-confirmed {
+    background: #d4edda;
+    color: #155724;
+}
+.lw-badge-waitlistopen {
+    background: #e2ccf7;
+    color: #5a2d91;
+}
+.lw-badge-completed {
+    background: #198754;
+    color: #fff;
+}
+.lw-badge-cancelled {
+    background: #f8d7da;
+    color: #721c24;
+}
+.lw-badge-postponed {
+    background: #fff3cd;
+    color: #856404;
+}
+.lw-badge-f2f {
+    background: #e3d5f5;
+    color: #4a1f8c;
+}
+.lw-badge-webinar {
+    background: #d5eaf5;
+    color: #0a5c8f;
+}
+.lw-badge-hybrid {
+    background: #f5e6d5;
+    color: #8f4f0a;
+}
 /* Booking status badges — per-status colours */
-.lw-badge-bk-booked      { background: #cce5ff; color: #004085; }
-.lw-badge-bk-confirmed   { background: #d4edda; color: #155724; }
-.lw-badge-bk-waitlisted  { background: #fff3cd; color: #856404; }
-.lw-badge-bk-cancelled   { background: #f8d7da; color: #721c24; }
-.lw-badge-bk-attended    { background: #198754; color: #fff; }
-.lw-badge-bk-noshow      { background: #6c757d; color: #fff; }
-.lw-badge-doctype        { background: #f1f5f9; color: #475569; font-size: 0.75rem; }
+.lw-badge-bk-booked {
+    background: #cce5ff;
+    color: #004085;
+}
+.lw-badge-bk-confirmed {
+    background: #d4edda;
+    color: #155724;
+}
+.lw-badge-bk-waitlisted {
+    background: #fff3cd;
+    color: #856404;
+}
+.lw-badge-bk-cancelled {
+    background: #f8d7da;
+    color: #721c24;
+}
+.lw-badge-bk-attended {
+    background: #198754;
+    color: #fff;
+}
+.lw-badge-bk-noshow {
+    background: #6c757d;
+    color: #fff;
+}
+.lw-badge-doctype {
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.75rem;
+}
 
 /* Filters */
 .lw-filters {
@@ -221,9 +263,9 @@
     border-radius: 6px;
 }
 .lw-filter-grid {
-    display: -ms-grid;
     display: grid;
-    -ms-grid-columns: (minmax(160px, 1fr))[4];
+    /* stylelint-disable-next-line csstree/validator */
+    -ms-grid-columns: (minmax(160px, 1fr)) [4];
     grid-template-columns: repeat(4, minmax(160px, 1fr));
     gap: 0.75rem;
 }
@@ -235,8 +277,6 @@
     color: #495057;
 }
 .lw-filter-actions {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     gap: 0.5rem;
     margin-top: 0.75rem;
@@ -298,13 +338,10 @@
 
 /* Workshop Info grid */
 .lw-info-grid {
-    display: -ms-grid;
     display: grid;
     gap: 0;
 }
 .lw-info-row {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     gap: 1rem;
     padding: 0.6rem 0;
@@ -330,8 +367,6 @@
 
 /* Section actions */
 .lw-section-actions {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -344,8 +379,6 @@
 
 /* Checklist */
 .lw-progress-bar-wrap {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -377,8 +410,6 @@
 }
 
 .lw-checklist {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -387,8 +418,6 @@
     gap: 0.5rem;
 }
 .lw-task-item {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -423,8 +452,6 @@
     -webkit-box-flex: 1;
     -ms-flex: 1;
     flex: 1;
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-orient: vertical;
     -webkit-box-direction: normal;
@@ -437,8 +464,6 @@
     font-weight: 500;
 }
 .lw-task-meta {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     gap: 0.75rem;
     -ms-flex-wrap: wrap;
@@ -462,8 +487,6 @@
 
 /* Documents upload row */
 .lw-upload-row {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     gap: 0.5rem;
     -webkit-box-align: center;
@@ -485,16 +508,14 @@
     margin-bottom: 1.25rem;
 }
 .lw-moodle-cards {
-    display: -ms-grid;
     display: grid;
-    -ms-grid-columns: (minmax(200px, 1fr))[3];
+    /* stylelint-disable-next-line csstree/validator */
+    -ms-grid-columns: (minmax(200px, 1fr)) [3];
     grid-template-columns: repeat(3, minmax(200px, 1fr));
     gap: 1rem;
     margin-bottom: 1rem;
 }
 .lw-moodle-card {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -webkit-box-align: center;
     -ms-flex-align: center;
@@ -539,7 +560,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0, 0, 0, 0.5);
 }
 .lw-modal-dialog {
     position: absolute;
@@ -564,8 +585,6 @@
     font-weight: 600;
 }
 .lw-modal-footer {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     gap: 0.5rem;
     margin-top: 1rem;
@@ -614,14 +633,17 @@
 /* Responsive */
 @media (max-width: 992px) {
     .lw-filter-grid {
-        -ms-grid-columns: (minmax(140px, 1fr))[2];
+        /* stylelint-disable-next-line csstree/validator */
+        -ms-grid-columns: (minmax(140px, 1fr)) [2];
         grid-template-columns: repeat(2, minmax(140px, 1fr));
     }
     .lw-moodle-cards {
-        -ms-grid-columns: (minmax(180px, 1fr))[2];
+        /* stylelint-disable-next-line csstree/validator */
+        -ms-grid-columns: (minmax(180px, 1fr)) [2];
         grid-template-columns: repeat(2, minmax(180px, 1fr));
     }
 }
+
 @media (max-width: 640px) {
     .lw-filter-grid {
         -ms-grid-columns: 1fr;
@@ -639,12 +661,27 @@
 }
 
 @-webkit-keyframes lw-fadein {
-    from { opacity: 0; -webkit-transform: translateY(10px); transform: translateY(10px); }
-    to   { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
+    from {
+        opacity: 0;
+        -webkit-transform: translateY(10px);
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        -webkit-transform: translateY(0);
+        transform: translateY(0);
+    }
 }
+
 @keyframes lw-fadein {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Bulk attendance (v1.0.35) */
@@ -659,8 +696,6 @@
     max-width: 860px;
 }
 .lw-att-toolbar {
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
     -ms-flex-wrap: wrap;
     flex-wrap: wrap;

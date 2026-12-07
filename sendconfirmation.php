@@ -24,7 +24,7 @@
  *
  * @package    local_workshops
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once('../../config.php');
@@ -45,11 +45,19 @@ if ($type === 'welcome') {
     core_php_time_limit::raise(300);
     [$insql, $params] = $DB->get_in_or_equal(['Booked', 'Confirmed'], SQL_PARAMS_NAMED);
     $params['wid'] = $workshopid;
-    $participants = $DB->get_records_select('local_workshop_participants',
-        "workshopid = :wid AND bookingstatus $insql", $params, 'lastname, firstname');
+    $participants = $DB->get_records_select(
+        'local_workshop_participants',
+        "workshopid = :wid AND bookingstatus $insql",
+        $params,
+        'lastname, firstname'
+    );
     if (!$participants) {
-        redirect($returnurl, 'No emails sent: nobody on this workshop is Booked or Confirmed.',
-            null, \core\output\notification::NOTIFY_WARNING);
+        redirect(
+            $returnurl,
+            'No emails sent: nobody on this workshop is Booked or Confirmed.',
+            null,
+            \core\output\notification::NOTIFY_WARNING
+        );
     }
     $sent = 0;
     $problems = [];
@@ -69,8 +77,12 @@ if ($type === 'welcome') {
     if ($problems) {
         $message .= ' ' . implode(' ', array_slice($problems, 0, 5));
     }
-    redirect($returnurl, $message, null,
-        $problems ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $returnurl,
+        $message,
+        null,
+        $problems ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 if ($workshop->deliverytype !== 'Face-to-Face' && empty($workshop->teamslink)) {
@@ -80,12 +92,19 @@ if ($workshop->deliverytype !== 'Face-to-Face' && empty($workshop->teamslink)) {
 
 core_php_time_limit::raise(300);
 
-$participants = $DB->get_records('local_workshop_participants',
-    ['workshopid' => $workshopid, 'bookingstatus' => 'Confirmed'], 'lastname, firstname');
+$participants = $DB->get_records(
+    'local_workshop_participants',
+    ['workshopid' => $workshopid, 'bookingstatus' => 'Confirmed'],
+    'lastname, firstname'
+);
 
 if (!$participants) {
-    redirect($returnurl, 'No emails sent: nobody on this workshop has a Confirmed booking.',
-        null, \core\output\notification::NOTIFY_WARNING);
+    redirect(
+        $returnurl,
+        'No emails sent: nobody on this workshop has a Confirmed booking.',
+        null,
+        \core\output\notification::NOTIFY_WARNING
+    );
 }
 
 $sent = 0;
@@ -103,5 +122,9 @@ $message = 'Joining details emailed to ' . $sent . ' Confirmed participant' . ($
 if ($problems) {
     $message .= ' ' . implode(' ', array_slice($problems, 0, 5));
 }
-redirect($returnurl, $message, null,
-    $problems ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS);
+redirect(
+    $returnurl,
+    $message,
+    null,
+    $problems ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+);
