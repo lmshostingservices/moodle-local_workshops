@@ -43,7 +43,7 @@ $course   = $workshop->courseid ? $DB->get_record('course', ['id' => $workshop->
 // Load all trainers for this workshop from the junction table.
 $trainerrecords = $DB->get_records_sql(
     "SELECT u.id, u.firstname, u.lastname
-     FROM {local_workshop_trainers} wt
+     FROM {local_workshops_trainers} wt
      JOIN {user} u ON u.id = wt.userid
      WHERE wt.workshopid = :wid
      ORDER BY u.lastname, u.firstname",
@@ -208,7 +208,7 @@ if ($tab === 'info') {
 if ($tab === 'participants') {
     $participants = $DB->get_records_sql(
         "SELECT p.*, u.username
-         FROM {local_workshop_participants} p
+         FROM {local_workshops_participants} p
          LEFT JOIN {user} u ON u.id = p.userid
          WHERE p.workshopid = :wid
          ORDER BY p.lastname, p.firstname",
@@ -597,7 +597,7 @@ if ($tab === 'participants') {
 if ($tab === 'documents') {
     $documents = $DB->get_records_sql(
         "SELECT d.*, u.firstname, u.lastname
-         FROM {local_workshop_documents} d
+         FROM {local_workshops_documents} d
          JOIN {user} u ON u.id = d.uploadedby
          WHERE d.workshopid = :wid
          ORDER BY d.timecreated DESC",
@@ -678,7 +678,7 @@ if ($tab === 'documents') {
 if ($tab === 'checklist') {
     $tasks = $DB->get_records_sql(
         "SELECT t.*, u.firstname AS assignedfirst, u.lastname AS assignedlast
-         FROM {local_workshop_tasks} t
+         FROM {local_workshops_tasks} t
          LEFT JOIN {user} u ON u.id = t.assignedto
          WHERE t.workshopid = :wid
          ORDER BY t.sortorder, t.id",

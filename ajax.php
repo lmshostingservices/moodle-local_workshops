@@ -66,7 +66,7 @@ try {
             if ($participantid > 0) {
                 // Update existing.
                 $rec = $DB->get_record(
-                    'local_workshop_participants',
+                    'local_workshops_participants',
                     ['id' => $participantid, 'workshopid' => $workshopid],
                     '*',
                     MUST_EXIST
@@ -82,14 +82,14 @@ try {
                 if ($emailchanged || empty($rec->userid)) {
                     $rec->userid = $moodleuser ? $moodleuser->id : null;
                 }
-                $DB->update_record('local_workshop_participants', $rec);
+                $DB->update_record('local_workshops_participants', $rec);
                 $message = 'Participant updated.';
             } else {
                 // Insert new.
                 $previousstatus = '';
                 if (
                     $DB->record_exists_select(
-                        'local_workshop_participants',
+                        'local_workshops_participants',
                         'workshopid = :wid AND ' . $DB->sql_equal('email', ':email', false),
                         ['wid' => $workshopid, 'email' => $email]
                     )
@@ -107,7 +107,7 @@ try {
                     'bookingdate'   => time(),
                     'notes'         => $notes,
                 ];
-                $rec->id = $DB->insert_record('local_workshop_participants', $rec);
+                $rec->id = $DB->insert_record('local_workshops_participants', $rec);
                 $message = get_string('participantadded', 'local_workshops');
             }
 
@@ -152,8 +152,8 @@ try {
         case 'remove_participant':
             require_capability('local/workshops:manageparticipants', $context);
             $participantid = required_param('participantid', PARAM_INT);
-            $removed = $DB->get_record('local_workshop_participants', ['id' => $participantid]);
-            $DB->delete_records('local_workshop_participants', ['id' => $participantid]);
+            $removed = $DB->get_record('local_workshops_participants', ['id' => $participantid]);
+            $DB->delete_records('local_workshops_participants', ['id' => $participantid]);
             // Learners keep their course enrolment (and any progress); only the
             // "attended" unlock is withdrawn if this was their attended booking.
             if ($removed && $removed->userid && $removed->bookingstatus === 'Attended') {
@@ -185,7 +185,7 @@ try {
             core_php_time_limit::raise(300);
 
             $participants = $DB->get_records(
-                'local_workshop_participants',
+                'local_workshops_participants',
                 ['workshopid' => $workshopid],
                 'lastname, firstname'
             );
@@ -213,7 +213,7 @@ try {
                     continue;
                 }
                 $p->bookingstatus = $new;
-                $DB->set_field('local_workshop_participants', 'bookingstatus', $new, ['id' => $p->id]);
+                $DB->set_field('local_workshops_participants', 'bookingstatus', $new, ['id' => $p->id]);
                 $counts[$new]++;
                 $changed++;
 
@@ -269,10 +269,10 @@ try {
             require_capability('local/workshops:managetasks', $context);
             $taskid  = required_param('taskid', PARAM_INT);
             $checked = optional_param('checked', 0, PARAM_INT);
-            $task = $DB->get_record('local_workshop_tasks', ['id' => $taskid], '*', MUST_EXIST);
+            $task = $DB->get_record('local_workshops_tasks', ['id' => $taskid], '*', MUST_EXIST);
             $task->taskstatus    = $checked ? 'Complete' : 'Pending';
             $task->completeddate = $checked ? time() : null;
-            $DB->update_record('local_workshop_tasks', $task);
+            $DB->update_record('local_workshops_tasks', $task);
             echo json_encode(['success' => true, 'status' => $task->taskstatus]);
             break;
 
@@ -287,7 +287,7 @@ try {
             $notes      = optional_param('notes', '', PARAM_TEXT);
 
             $maxorder = $DB->get_field_sql(
-                'SELECT MAX(sortorder) FROM {local_workshop_tasks} WHERE workshopid = ?',
+                'SELECT MAX(sortorder) FROM {local_workshops_tasks} WHERE workshopid = ?',
                 [$workshopid]
             );
             $rec = (object)[
@@ -300,7 +300,7 @@ try {
                 'notes'         => $notes,
                 'sortorder'     => ($maxorder ?: 0) + 10,
             ];
-            $newid = $DB->insert_record('local_workshop_tasks', $rec);
+            $newid = $DB->insert_record('local_workshops_tasks', $rec);
             echo json_encode(['success' => true, 'id' => $newid]);
             break;
 
@@ -310,7 +310,7 @@ try {
         case 'delete_task':
             require_capability('local/workshops:managetasks', $context);
             $taskid = required_param('taskid', PARAM_INT);
-            $DB->delete_records('local_workshop_tasks', ['id' => $taskid]);
+            $DB->delete_records('local_workshops_tasks', ['id' => $taskid]);
             echo json_encode(['success' => true]);
             break;
 
@@ -372,7 +372,7 @@ try {
                 'uploadedby'   => $USER->id,
                 'timecreated'  => time(),
             ];
-            $DB->insert_record('local_workshop_documents', $rec);
+            $DB->insert_record('local_workshops_documents', $rec);
 
             // Return JSON — cannot call redirect() from an AJAX_SCRIPT context.
             echo json_encode(['success' => true, 'message' => get_string('documentuploaded', 'local_workshops')]);
@@ -384,7 +384,7 @@ try {
         case 'delete_document':
             require_capability('local/workshops:managedocuments', $context);
             $docid = required_param('docid', PARAM_INT);
-            $doc   = $DB->get_record('local_workshop_documents', ['id' => $docid], '*', MUST_EXIST);
+            $doc   = $DB->get_record('local_workshops_documents', ['id' => $docid], '*', MUST_EXIST);
 
             // Delete from file system.
             $fs = get_file_storage();
@@ -393,7 +393,7 @@ try {
                 $stored->delete();
             }
 
-            $DB->delete_records('local_workshop_documents', ['id' => $docid]);
+            $DB->delete_records('local_workshops_documents', ['id' => $docid]);
             echo json_encode(['success' => true, 'message' => get_string('documentdeleted', 'local_workshops')]);
             break;
 
@@ -403,7 +403,7 @@ try {
         case 'download_document':
             require_capability('local/workshops:view', $context);
             $docid = required_param('docid', PARAM_INT);
-            $doc   = $DB->get_record('local_workshop_documents', ['id' => $docid], '*', MUST_EXIST);
+            $doc   = $DB->get_record('local_workshops_documents', ['id' => $docid], '*', MUST_EXIST);
 
             $fs     = get_file_storage();
             $stored = $fs->get_file($context->id, 'local_workshops', 'documents', $doc->workshopid, '/', $doc->filename);
@@ -421,7 +421,7 @@ try {
             $workshopid = required_param('workshopid', PARAM_INT);
             $workshop   = $DB->get_record('local_workshops', ['id' => $workshopid], '*', MUST_EXIST);
 
-            $participants = $DB->get_records('local_workshop_participants', ['workshopid' => $workshopid], 'lastname, firstname');
+            $participants = $DB->get_records('local_workshops_participants', ['workshopid' => $workshopid], 'lastname, firstname');
 
             header('Content-Type: text/csv');
             header('Content-Disposition: attachment; filename="participants_' . $workshop->workshopcode . '.csv"');
@@ -499,11 +499,11 @@ try {
             foreach ($members as $u) {
                 // Skip if already a participant (by userid or by email).
                 $existsbyuser = $DB->record_exists(
-                    'local_workshop_participants',
+                    'local_workshops_participants',
                     ['workshopid' => $workshopid, 'userid' => $u->id]
                 );
                 $existsbyemail = !$existsbyuser && $DB->record_exists_sql(
-                    "SELECT 1 FROM {local_workshop_participants} WHERE workshopid = :wid AND email = :email",
+                    "SELECT 1 FROM {local_workshops_participants} WHERE workshopid = :wid AND email = :email",
                     ['wid' => $workshopid, 'email' => $u->email]
                 );
                 if ($existsbyuser || $existsbyemail) {
@@ -523,7 +523,7 @@ try {
                     'bookingdate'   => time(),
                     'notes'         => 'Auto-enrolled from group: ' . $group->name,
                 ];
-                $prec->id = $DB->insert_record('local_workshop_participants', $prec);
+                $prec->id = $DB->insert_record('local_workshops_participants', $prec);
                 $added++;
 
                 // Enrol into the linked course + workshop group (+ attended group).

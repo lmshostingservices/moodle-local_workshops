@@ -67,7 +67,7 @@ if ($filterprogram !== '') {
     $params['program'] = $filterprogram;
 }
 if ($filtertrainer > 0) {
-    $where[] = 'EXISTS (SELECT 1 FROM {local_workshop_trainers} wt WHERE wt.workshopid = w.id AND wt.userid = :trainerid)';
+    $where[] = 'EXISTS (SELECT 1 FROM {local_workshops_trainers} wt WHERE wt.workshopid = w.id AND wt.userid = :trainerid)';
     $params['trainerid'] = $filtertrainer;
 }
 if ($filterstatus !== '') {
@@ -126,7 +126,7 @@ $workshops = $DB->get_records_sql(
 // Get trainers for filter dropdown (all users assigned to any workshop).
 $trainerrows = $DB->get_records_sql(
     "SELECT DISTINCT u.id, u.firstname, u.lastname
-     FROM {local_workshop_trainers} wt
+     FROM {local_workshops_trainers} wt
      JOIN {user} u ON u.id = wt.userid
      ORDER BY u.lastname, u.firstname"
 );
@@ -139,7 +139,7 @@ if (!empty($workshopids)) {
     [$insql, $inparams] = $DB->get_in_or_equal($workshopids, SQL_PARAMS_NAMED, 'wid');
 
     $rows = $DB->get_records_sql(
-        "SELECT workshopid, COUNT(*) AS cnt FROM {local_workshop_participants} WHERE workshopid $insql GROUP BY workshopid",
+        "SELECT workshopid, COUNT(*) AS cnt FROM {local_workshops_participants} WHERE workshopid $insql GROUP BY workshopid",
         $inparams
     );
     foreach ($rows as $r) {
@@ -149,7 +149,7 @@ if (!empty($workshopids)) {
     [$tinsql, $tinparams] = $DB->get_in_or_equal($workshopids, SQL_PARAMS_NAMED, 'tw');
     $trainerrowsall = $DB->get_records_sql(
         "SELECT wt.workshopid, u.firstname, u.lastname
-         FROM {local_workshop_trainers} wt
+         FROM {local_workshops_trainers} wt
          JOIN {user} u ON u.id = wt.userid
          WHERE wt.workshopid $tinsql
          ORDER BY u.lastname, u.firstname",

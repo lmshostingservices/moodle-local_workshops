@@ -57,7 +57,7 @@ class observers {
         foreach ($workshops as $workshop) {
             // Match participants by Moodle userid (linked accounts only).
             $participants = $DB->get_records(
-                'local_workshop_participants',
+                'local_workshops_participants',
                 ['workshopid' => $workshop->id, 'userid' => $userid]
             );
 
@@ -66,7 +66,7 @@ class observers {
                     continue;
                 }
                 $p->bookingstatus = 'Attended';
-                $DB->update_record('local_workshop_participants', $p);
+                $DB->update_record('local_workshops_participants', $p);
             }
         }
     }

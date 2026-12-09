@@ -54,10 +54,10 @@ if ($id) {
 // Handle delete.
 if ($delete && $id && confirm_sesskey()) {
     require_capability('local/workshops:delete', $context);
-    $DB->delete_records('local_workshop_tasks', ['workshopid' => $id]);
-    $DB->delete_records('local_workshop_participants', ['workshopid' => $id]);
+    $DB->delete_records('local_workshops_tasks', ['workshopid' => $id]);
+    $DB->delete_records('local_workshops_participants', ['workshopid' => $id]);
     // Delete stored files for documents.
-    $docs = $DB->get_records('local_workshop_documents', ['workshopid' => $id]);
+    $docs = $DB->get_records('local_workshops_documents', ['workshopid' => $id]);
     $fs = get_file_storage();
     foreach ($docs as $doc) {
         $files = $fs->get_area_files($context->id, 'local_workshops', 'documents', $id);
@@ -65,8 +65,8 @@ if ($delete && $id && confirm_sesskey()) {
             $f->delete();
         }
     }
-    $DB->delete_records('local_workshop_documents', ['workshopid' => $id]);
-    $DB->delete_records('local_workshop_sessions', ['workshopid' => $id]);
+    $DB->delete_records('local_workshops_documents', ['workshopid' => $id]);
+    $DB->delete_records('local_workshops_sessions', ['workshopid' => $id]);
     $DB->delete_records('local_workshops', ['id' => $id]);
     redirect(
         new moodle_url('/local/workshops/manage.php'),
@@ -212,7 +212,7 @@ class local_workshops_edit_form extends moodleform {
         if (!empty($this->_customdata['workshop']) && $this->_customdata['workshop']->deliverytype !== 'Face-to-Face') {
             // Open the section when the workshop already has extra sessions.
             global $DB;
-            if ($DB->record_exists('local_workshop_sessions', ['workshopid' => $this->_customdata['workshop']->id])) {
+            if ($DB->record_exists('local_workshops_sessions', ['workshopid' => $this->_customdata['workshop']->id])) {
                 $mform->setExpanded('sessionsinfo', true);
             }
         }
@@ -329,12 +329,12 @@ if ($workshop) {
     $formdata = (array)$workshop;
     // Load trainer IDs from junction table.
     $formdata['trainerids'] = $DB->get_fieldset_select(
-        'local_workshop_trainers',
+        'local_workshops_trainers',
         'userid',
         'workshopid = :wid',
         ['wid' => $workshop->id]
     );
-    foreach ($DB->get_records('local_workshop_sessions', ['workshopid' => $workshop->id]) as $sess) {
+    foreach ($DB->get_records('local_workshops_sessions', ['workshopid' => $workshop->id]) as $sess) {
         $n = (int)$sess->sessionno;
         $formdata["s{$n}start"]     = (int)$sess->startdatetime;
         $formdata["s{$n}end"]       = (int)$sess->enddatetime;
@@ -388,11 +388,11 @@ if ($mform->is_cancelled()) {
 
     // Save sessions 2 and 3 (kept, but ignored, if the workshop is switched to Face-to-Face).
     for ($n = 2; $n <= LOCAL_WORKSHOPS_MAX_SESSIONS; $n++) {
-        $existing = $DB->get_record('local_workshop_sessions', ['workshopid' => $record->id, 'sessionno' => $n]);
+        $existing = $DB->get_record('local_workshops_sessions', ['workshopid' => $record->id, 'sessionno' => $n]);
         $start = !empty($data->{"s{$n}start"}) ? (int)$data->{"s{$n}start"} : 0;
         if (!$start) {
             if ($existing && $data->deliverytype !== 'Face-to-Face') {
-                $DB->delete_records('local_workshop_sessions', ['id' => $existing->id]);
+                $DB->delete_records('local_workshops_sessions', ['id' => $existing->id]);
             }
             continue;
         }
@@ -409,19 +409,19 @@ if ($mform->is_cancelled()) {
         ];
         if ($existing) {
             $srec->id = $existing->id;
-            $DB->update_record('local_workshop_sessions', $srec);
+            $DB->update_record('local_workshops_sessions', $srec);
         } else {
-            $DB->insert_record('local_workshop_sessions', $srec);
+            $DB->insert_record('local_workshops_sessions', $srec);
         }
     }
 
     // Save trainers to junction table.
-    $DB->delete_records('local_workshop_trainers', ['workshopid' => $record->id]);
+    $DB->delete_records('local_workshops_trainers', ['workshopid' => $record->id]);
     if (!empty($data->trainerids)) {
         foreach ((array)$data->trainerids as $tid) {
             $tid = (int)$tid;
             if ($tid > 0) {
-                $DB->insert_record('local_workshop_trainers', ['workshopid' => $record->id, 'userid' => $tid]);
+                $DB->insert_record('local_workshops_trainers', ['workshopid' => $record->id, 'userid' => $tid]);
             }
         }
     }

@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component  = 'local_workshops';
-$plugin->version    = 2026120700;
+$plugin->version    = 2026120900;
 $plugin->requires   = 2022041900;
 $plugin->supported  = [400, 503];
 $plugin->maturity   = MATURITY_STABLE;
-$plugin->release    = '1.0.44'; // Declares Moodle 5.3 support.
+$plugin->release    = '1.0.45';
 $plugin->dependencies = [];
