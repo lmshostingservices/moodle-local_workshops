@@ -1,6 +1,12 @@
 # Workshop Scheduler (local_workshops)
 
+## Summary
+
 Plan and run training workshops in Moodle, and give attendees access to the linked Moodle course for their survey, assessment and certificate.
+
+## Description
+
+Workshop Scheduler keeps every face-to-face, webinar or hybrid workshop in one place: dates and sessions, venue or webinar details, trainers, a preparation checklist, documents and the participant list. Bookings are enrolled into the linked Moodle course, receive welcome, joining and attendance emails with a calendar file, and can be marked Attended in bulk so the follow-up survey and assessment open for them.
 
 ## What it does
 
