@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
                 }
                 if (
                     $DB->record_exists_select(
-                        'local_workshop_participants',
+                        'local_workshops_participants',
                         'workshopid = :wid AND ' . $DB->sql_equal('email', ':email', false),
                         ['wid' => $workshopid, 'email' => $email]
                     )
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
                     'bookingdate'   => time(),
                     'notes'         => '',
                 ];
-                $rec->id = $DB->insert_record('local_workshop_participants', $rec);
+                $rec->id = $DB->insert_record('local_workshops_participants', $rec);
                 $imported++;
 
                 // Create account if needed, enrol into the linked course and workshop group.
@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
                     $row['status']  = 'invalid';
                     $row['message'] = 'Invalid email';
                 } else if (
-                    $DB->record_exists('local_workshop_participants', ['workshopid' => $workshopid, 'email' => $row['email']])
+                    $DB->record_exists('local_workshops_participants', ['workshopid' => $workshopid, 'email' => $row['email']])
                 ) {
                     $row['status']  = 'duplicate';
                     $row['message'] = 'Already booked';

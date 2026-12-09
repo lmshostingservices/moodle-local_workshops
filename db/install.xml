@@ -43,7 +43,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_workshop_participants" COMMENT="Workshop booking records">
+    <TABLE NAME="local_workshops_participants" COMMENT="Workshop booking records">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="workshopid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -66,7 +66,7 @@
       </INDEXES>
     </TABLE>
 
-    <TABLE NAME="local_workshop_documents" COMMENT="Workshop-specific documents">
+    <TABLE NAME="local_workshops_documents" COMMENT="Workshop-specific documents">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="workshopid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -84,7 +84,7 @@
       </KEYS>
     </TABLE>
 
-    <TABLE NAME="local_workshop_trainers" COMMENT="Multiple trainers assigned to a workshop">
+    <TABLE NAME="local_workshops_trainers" COMMENT="Multiple trainers assigned to a workshop">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="workshopid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -98,7 +98,7 @@
       </KEYS>
     </TABLE>
 
-    <TABLE NAME="local_workshop_tasks" COMMENT="Workshop operational checklist">
+    <TABLE NAME="local_workshops_tasks" COMMENT="Workshop operational checklist">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="workshopid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
@@ -116,7 +116,7 @@
         <KEY NAME="fk_assignedto" TYPE="foreign" FIELDS="assignedto" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
-    <TABLE NAME="local_workshop_sessions" COMMENT="Extra sessions (2 and 3) for multi-day workshops; session 1 is on local_workshops">
+    <TABLE NAME="local_workshops_sessions" COMMENT="Extra sessions (2 and 3) for multi-day workshops; session 1 is on local_workshops">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="workshopid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>

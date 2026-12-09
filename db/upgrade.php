@@ -140,5 +140,19 @@ function xmldb_local_workshops_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026111801, 'local', 'workshops');
     }
 
+    if ($oldversion < 2026120900) {
+        // V1.0.45: table names must start with the full component name (local_workshops_).
+        // Rename the old local_workshop_* tables in place so no data is lost.
+        $dbman = $DB->get_manager();
+        foreach (['participants', 'documents', 'trainers', 'tasks', 'sessions'] as $suffix) {
+            $old = new xmldb_table('local_workshop_' . $suffix);
+            $new = new xmldb_table('local_workshops_' . $suffix);
+            if ($dbman->table_exists($old) && !$dbman->table_exists($new)) {
+                $dbman->rename_table($old, 'local_workshops_' . $suffix);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120900, 'local', 'workshops');
+    }
+
     return true;
 }

@@ -46,7 +46,7 @@ if ($type === 'welcome') {
     [$insql, $params] = $DB->get_in_or_equal(['Booked', 'Confirmed'], SQL_PARAMS_NAMED);
     $params['wid'] = $workshopid;
     $participants = $DB->get_records_select(
-        'local_workshop_participants',
+        'local_workshops_participants',
         "workshopid = :wid AND bookingstatus $insql",
         $params,
         'lastname, firstname'
@@ -93,7 +93,7 @@ if ($workshop->deliverytype !== 'Face-to-Face' && empty($workshop->teamslink)) {
 core_php_time_limit::raise(300);
 
 $participants = $DB->get_records(
-    'local_workshop_participants',
+    'local_workshops_participants',
     ['workshopid' => $workshopid, 'bookingstatus' => 'Confirmed'],
     'lastname, firstname'
 );

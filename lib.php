@@ -74,7 +74,7 @@ function local_workshops_create_default_tasks($workshopid) {
             'notes'         => '',
             'sortorder'     => $task['sortorder'],
         ];
-        $DB->insert_record('local_workshop_tasks', $record);
+        $DB->insert_record('local_workshops_tasks', $record);
     }
 }
 
@@ -85,7 +85,7 @@ function local_workshops_create_default_tasks($workshopid) {
  */
 function local_workshops_participant_count($workshopid) {
     global $DB;
-    return $DB->count_records('local_workshop_participants', ['workshopid' => $workshopid]);
+    return $DB->count_records('local_workshops_participants', ['workshopid' => $workshopid]);
 }
 
 /**
@@ -435,7 +435,7 @@ function local_workshops_remove_attended(int $courseid, int $userid): void {
     }
     $stillattended = $DB->record_exists_sql(
         "SELECT 1
-           FROM {local_workshop_participants} p
+           FROM {local_workshops_participants} p
            JOIN {local_workshops} w ON w.id = p.workshopid
           WHERE w.courseid = :courseid AND p.userid = :userid AND p.bookingstatus = :status",
         ['courseid' => $courseid, 'userid' => $userid, 'status' => 'Attended']
@@ -456,7 +456,7 @@ function local_workshops_remove_attended(int $courseid, int $userid): void {
  * Never throws: the booking itself is always saved; the result says what happened.
  *
  * @param stdClass $workshop    local_workshops record.
- * @param stdClass $participant local_workshop_participants record (userid is updated in place).
+ * @param stdClass $participant local_workshops_participants record (userid is updated in place).
  * @return array ['code' => string, 'message' => string]
  *               code: nocourse | skipped | nouser | nopermission | enrolled | created | ok | error
  */
@@ -490,7 +490,7 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
             if ($user) {
                 local_workshops_remove_attended($courseid, (int)$user->id);
                 if ((int)$participant->userid !== (int)$user->id) {
-                    $DB->set_field('local_workshop_participants', 'userid', $user->id, ['id' => $participant->id]);
+                    $DB->set_field('local_workshops_participants', 'userid', $user->id, ['id' => $participant->id]);
                     $participant->userid = $user->id;
                 }
             }
@@ -510,7 +510,7 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
         }
 
         if ((int)$participant->userid !== (int)$user->id) {
-            $DB->set_field('local_workshop_participants', 'userid', $user->id, ['id' => $participant->id]);
+            $DB->set_field('local_workshops_participants', 'userid', $user->id, ['id' => $participant->id]);
             $participant->userid = $user->id;
         }
 
@@ -553,7 +553,7 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
  * local_workshops_sync_participant() (which links/creates the account and enrols).
  *
  * @param stdClass $workshop    local_workshops record.
- * @param stdClass $participant local_workshop_participants record.
+ * @param stdClass $participant local_workshops_participants record.
  * @return array ['code' => sent|disabled|nocourse|nouser|notenrolled|failed, 'message' => string]
  */
 function local_workshops_send_attended_email(stdClass $workshop, stdClass $participant): array {
@@ -634,7 +634,7 @@ function local_workshops_send_attended_email(stdClass $workshop, stdClass $parti
 function local_workshops_sync_workshop(stdClass $workshop): array {
     global $DB;
     $summary = ['messages' => []];
-    $participants = $DB->get_records('local_workshop_participants', ['workshopid' => $workshop->id], 'lastname, firstname');
+    $participants = $DB->get_records('local_workshops_participants', ['workshopid' => $workshop->id], 'lastname, firstname');
     foreach ($participants as $p) {
         $r = local_workshops_sync_participant($workshop, $p);
         $summary[$r['code']] = ($summary[$r['code']] ?? 0) + 1;
@@ -726,7 +726,7 @@ function local_workshops_normalise_meeting_url(string $url): ?string {
  * participant has no account yet) a stand-in user built from the booking's
  * name and email address.
  *
- * @param stdClass $participant local_workshop_participants record.
+ * @param stdClass $participant local_workshops_participants record.
  * @return stdClass|null
  */
 function local_workshops_email_recipient(stdClass $participant): ?stdClass {
@@ -756,7 +756,7 @@ define('LOCAL_WORKSHOPS_MAX_SESSIONS', 3);
 /**
  * All sessions for a workshop, in order. Session 1 is the workshop's own
  * start/end and connection details; sessions 2-3 come from
- * local_workshop_sessions (Webinar/Hybrid only). A blank link, platform,
+ * local_workshops_sessions (Webinar/Hybrid only). A blank link, platform,
  * meeting ID or passcode on session 2/3 falls back to session 1's.
  *
  * @param stdClass $workshop
@@ -777,7 +777,7 @@ function local_workshops_get_sessions(stdClass $workshop): array {
     if (empty($workshop->id) || $workshop->deliverytype === 'Face-to-Face') {
         return $sessions;
     }
-    $extras = $DB->get_records('local_workshop_sessions', ['workshopid' => $workshop->id], 'sessionno ASC');
+    $extras = $DB->get_records('local_workshops_sessions', ['workshopid' => $workshop->id], 'sessionno ASC');
     foreach ($extras as $x) {
         $sameconnection = trim((string)$x->meetingurl) === '';
         $sessions[] = (object)[
@@ -1019,7 +1019,7 @@ function local_workshops_build_ics(stdClass $workshop): string {
  * have no meeting link yet - use "Email joining details" once it is added.
  *
  * @param stdClass $workshop    local_workshops record.
- * @param stdClass $participant local_workshop_participants record.
+ * @param stdClass $participant local_workshops_participants record.
  * @param bool     $force       Send even if the setting is off (manual resend).
  * @return array ['code' => sent|disabled|nolink|nouser|failed, 'message' => string]
  */
@@ -1190,7 +1190,7 @@ function local_workshops_date_summary(stdClass $workshop, $tz): string {
  * local_workshops_sync_participant(), which must run first).
  *
  * @param stdClass $workshop    local_workshops record.
- * @param stdClass $participant local_workshop_participants record (after sync).
+ * @param stdClass $participant local_workshops_participants record (after sync).
  * @param bool     $force       Send even if the setting is off (manual resend).
  * @return array ['code' => sent|disabled|nocourse|nouser|failed, 'message' => string]
  */

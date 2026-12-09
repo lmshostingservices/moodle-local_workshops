@@ -3,6 +3,12 @@
 All notable changes to local_workshops (Workshop Scheduler) are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [v1.0.45] - 2026-12-09
+
+### Changed
+- Database tables renamed from `local_workshop_*` to `local_workshops_*` so every table starts with the plugin's full name, as Moodle requires. The upgrade renames them in place and keeps all workshops, bookings, trainers, tasks, sessions and documents. Workshop Attendance (availability_workshopattendance) 1.0.6 reads either name.
+- Privacy: the plugin now declares the personal data it stores (bookings, trainers, tasks, uploaded documents) and supports data export and deletion requests.
+
 ## [v1.0.44] - 2026-12-07
 
 ### Changed
