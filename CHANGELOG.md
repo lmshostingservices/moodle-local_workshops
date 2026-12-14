@@ -3,6 +3,11 @@
 All notable changes to local_workshops (Workshop Scheduler) are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [v1.0.46] - 2026-12-14
+
+### Fixed
+- Security: the participant CSV export now makes cells that start with =, +, -, @, a tab or a carriage return safe, so a name or organisation typed as a formula is shown as text and never run by Excel, LibreOffice or Google Sheets.
+
 ## [v1.0.45] - 2026-12-09
 
 ### Changed

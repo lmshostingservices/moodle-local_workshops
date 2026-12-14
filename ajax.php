@@ -428,14 +428,14 @@ try {
             $fh = fopen('php://output', 'w');
             fputcsv($fh, ['firstname', 'lastname', 'email', 'organisation', 'bookingstatus', 'bookingdate']);
             foreach ($participants as $p) {
-                fputcsv($fh, [
+                fputcsv($fh, array_map('local_workshops_csv_safe', [
                     $p->firstname,
                     $p->lastname,
                     $p->email,
                     $p->organisation,
                     $p->bookingstatus,
                     date('Y-m-d', $p->bookingdate),
-                ]);
+                ]));
             }
             fclose($fh);
             exit;

@@ -1379,3 +1379,21 @@ function local_workshops_is_welcome_transition(string $from, string $to): bool {
     return in_array($to, ['Booked', 'Confirmed', 'Attended'], true)
         && in_array($from, ['', 'Waitlisted', 'Cancelled'], true);
 }
+
+/**
+ * Make a value safe to put in a CSV cell that may be opened in a spreadsheet.
+ *
+ * A cell starting with =, +, -, @, a tab or a carriage return can be run as a formula by
+ * Excel, LibreOffice or Google Sheets. Such values get a leading apostrophe, which spreadsheets
+ * show as plain text. Plain numbers, such as -5, are left as they are.
+ *
+ * @param mixed $value The cell value.
+ * @return string The value, safe for a spreadsheet.
+ */
+function local_workshops_csv_safe($value): string {
+    $value = (string) $value;
+    if ($value !== '' && !is_numeric($value) && strpbrk($value[0], "=+-@\t\r") !== false) {
+        return "'" . $value;
+    }
+    return $value;
+}
