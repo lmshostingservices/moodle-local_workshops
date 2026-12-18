@@ -54,7 +54,7 @@ if ($type === 'welcome') {
     if (!$participants) {
         redirect(
             $returnurl,
-            'No emails sent: nobody on this workshop is Booked or Confirmed.',
+            get_string('sendwelcome_nobody', 'local_workshops'),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -73,7 +73,7 @@ if ($type === 'welcome') {
             $problems[] = $r['message'];
         }
     }
-    $message = 'Welcome email sent to ' . $sent . ' participant' . ($sent !== 1 ? 's' : '') . '.';
+    $message = get_string('sendwelcome_sent', 'local_workshops', $sent);
     if ($problems) {
         $message .= ' ' . implode(' ', array_slice($problems, 0, 5));
     }
@@ -86,8 +86,12 @@ if ($type === 'welcome') {
 }
 
 if ($workshop->deliverytype !== 'Face-to-Face' && empty($workshop->teamslink)) {
-    redirect($returnurl, 'No emails sent: this workshop has no meeting link yet. Edit the workshop and add the '
-        . get_string('teamslink', 'local_workshops') . ' first.', null, \core\output\notification::NOTIFY_WARNING);
+    redirect(
+        $returnurl,
+        get_string('sendjoining_nolink', 'local_workshops', get_string('teamslink', 'local_workshops')),
+        null,
+        \core\output\notification::NOTIFY_WARNING
+    );
 }
 
 core_php_time_limit::raise(300);
@@ -101,7 +105,7 @@ $participants = $DB->get_records(
 if (!$participants) {
     redirect(
         $returnurl,
-        'No emails sent: nobody on this workshop has a Confirmed booking.',
+        get_string('sendjoining_nobody', 'local_workshops'),
         null,
         \core\output\notification::NOTIFY_WARNING
     );
@@ -118,7 +122,7 @@ foreach ($participants as $p) {
     }
 }
 
-$message = 'Joining details emailed to ' . $sent . ' Confirmed participant' . ($sent !== 1 ? 's' : '') . '.';
+$message = get_string('sendjoining_sent', 'local_workshops', $sent);
 if ($problems) {
     $message .= ' ' . implode(' ', array_slice($problems, 0, 5));
 }

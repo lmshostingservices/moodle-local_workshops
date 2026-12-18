@@ -1,0 +1,79 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_workshops/view_documents
+
+    Documents tab: upload form and the uploaded documents.
+
+    Example context (json):
+    {
+        "canmanage": true,
+        "uploadform": "",
+        "hasdocuments": true,
+        "documents": [
+            {
+                "id": 1,
+                "badge": {"class": "lw-badge lw-badge-doctype", "label": "Trainer Brief"},
+                "filename": "brief.pdf",
+                "size": "120.4 KB",
+                "uploadedby": "Sam Jones",
+                "date": "18 December 2026",
+                "downloadurl": "https://example.com/pluginfile.php/1/local_workshops/documents/3/brief.pdf"
+            }
+        ]
+    }
+}}
+{{#canmanage}}
+    <div class="lw-section-actions">
+        <h4 class="lw-section-title">{{#str}} uploaddocument, local_workshops {{/str}}</h4>
+    </div>
+    <div class="lw-upload-form">{{{uploadform}}}</div>
+{{/canmanage}}
+{{^hasdocuments}}
+    <p class="lw-empty-notice">{{#str}} nodocuments, local_workshops {{/str}}</p>
+{{/hasdocuments}}
+{{#hasdocuments}}
+    <table class="lw-table table table-sm">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} documenttype, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} documentname, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} filesize, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} uploadedby, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} uploaddate, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} actions, local_workshops {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#documents}}
+                <tr>
+                    <td>{{#badge}}{{> local_workshops/badge }}{{/badge}}</td>
+                    <td>{{filename}}</td>
+                    <td>{{size}}</td>
+                    <td>{{uploadedby}}</td>
+                    <td>{{date}}</td>
+                    <td>
+                        <a href="{{downloadurl}}" class="btn btn-xs btn-outline-secondary">{{#str}} download, local_workshops {{/str}}</a>
+                        {{#canmanage}}
+                            <button type="button" class="btn btn-xs btn-outline-danger lw-delete-doc" data-id="{{id}}">{{#str}} delete, local_workshops {{/str}}</button>
+                        {{/canmanage}}
+                    </td>
+                </tr>
+            {{/documents}}
+        </tbody>
+    </table>
+{{/hasdocuments}}

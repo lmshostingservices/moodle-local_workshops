@@ -50,19 +50,13 @@ function local_workshops_generate_code() {
 function local_workshops_create_default_tasks($workshopid) {
     global $DB;
     $now = time();
-    $tasks = [
-        ['taskname' => 'Trainer Assigned', 'sortorder' => 10],
-        ['taskname' => 'Venue Booked', 'sortorder' => 20],
-        ['taskname' => 'Catering Ordered', 'sortorder' => 30],
-        ['taskname' => 'Resources Uploaded', 'sortorder' => 40],
-        ['taskname' => 'Participants Confirmed', 'sortorder' => 50],
-        ['taskname' => 'Reminder Sent', 'sortorder' => 60],
-        ['taskname' => 'Attendance Marked', 'sortorder' => 70],
-        ['taskname' => 'Survey Sent', 'sortorder' => 80],
-        ['taskname' => 'Certificates Issued', 'sortorder' => 90],
-        ['taskname' => 'Client Report Generated', 'sortorder' => 100],
-        ['taskname' => 'Invoice Sent', 'sortorder' => 110],
-    ];
+    // The default checklist, in the site language when the workshop is created.
+    $keys = ['trainerassigned', 'venuebooked', 'cateringordered', 'resourcesuploaded', 'participantsconfirmed',
+        'remindersent', 'attendancemarked', 'surveysent', 'certificatesissued', 'clientreport', 'invoicesent'];
+    $tasks = [];
+    foreach ($keys as $i => $key) {
+        $tasks[] = ['taskname' => get_string('defaulttask_' . $key, 'local_workshops'), 'sortorder' => ($i + 1) * 10];
+    }
     foreach ($tasks as $task) {
         $record = (object)[
             'workshopid'    => $workshopid,
@@ -134,16 +128,8 @@ function local_workshops_get_document_types() {
  * @param string $status
  */
 function local_workshops_booking_status_badge($status) {
-    $classes = [
-        'Booked'     => 'lw-badge lw-badge-bk-booked',
-        'Confirmed'  => 'lw-badge lw-badge-bk-confirmed',
-        'Waitlisted' => 'lw-badge lw-badge-bk-waitlisted',
-        'Cancelled'  => 'lw-badge lw-badge-bk-cancelled',
-        'Attended'   => 'lw-badge lw-badge-bk-attended',
-        'No Show'    => 'lw-badge lw-badge-bk-noshow',
-    ];
-    $cls = isset($classes[$status]) ? $classes[$status] : 'lw-badge lw-badge-bk-booked';
-    return '<span class="' . $cls . '">' . htmlspecialchars($status) . '</span>';
+    $b = local_workshops_badge('booking', (string)$status);
+    return html_writer::span(s($b['label']), $b['class']);
 }
 
 /**
@@ -152,13 +138,7 @@ function local_workshops_booking_status_badge($status) {
  * @param mixed $bytes
  */
 function local_workshops_format_filesize($bytes) {
-    if ($bytes < 1024) {
-        return $bytes . ' B';
-    }
-    if ($bytes < 1048576) {
-        return round($bytes / 1024, 1) . ' KB';
-    }
-    return round($bytes / 1048576, 1) . ' MB';
+    return display_size((int)$bytes);
 }
 
 /**
@@ -183,19 +163,8 @@ function local_workshops_require_edit() {
  * @param string $status
  */
 function local_workshops_status_badge($status) {
-    $classes = [
-        'Draft'        => 'lw-badge lw-badge-draft',
-        'Planned'      => 'lw-badge lw-badge-planned',
-        'Scheduled'    => 'lw-badge lw-badge-scheduled',
-        'In Progress'  => 'lw-badge lw-badge-inprogress',
-        'Confirmed'    => 'lw-badge lw-badge-confirmed',
-        'Waitlist Open' => 'lw-badge lw-badge-waitlistopen',
-        'Completed'    => 'lw-badge lw-badge-completed',
-        'Cancelled'    => 'lw-badge lw-badge-cancelled',
-        'Postponed'    => 'lw-badge lw-badge-postponed',
-    ];
-    $cls = isset($classes[$status]) ? $classes[$status] : 'lw-badge';
-    return '<span class="' . $cls . '">' . htmlspecialchars($status) . '</span>';
+    $b = local_workshops_badge('status', (string)$status);
+    return html_writer::span(s($b['label']), $b['class']);
 }
 
 /** Group idnumber prefix for per-workshop cohort groups. */
@@ -372,7 +341,7 @@ function local_workshops_get_workshop_group(stdClass $workshop): int {
         'courseid'          => $courseid,
         'name'              => core_text::substr($name, 0, 254),
         'idnumber'          => $idnumber,
-        'description'       => 'Created by Workshop Scheduler for workshop ' . $workshop->workshopcode . '.',
+        'description'       => get_string('workshopgroup_desc', 'local_workshops', s($workshop->workshopcode)),
         'descriptionformat' => FORMAT_HTML,
     ]);
 }
@@ -408,8 +377,7 @@ function local_workshops_get_attended_group(int $courseid): int {
         'courseid'          => $courseid,
         'name'              => $name,
         'idnumber'          => LOCAL_WORKSHOPS_ATTENDED_IDNUMBER,
-        'description'       => 'Managed by Workshop Scheduler. Learners are added when their workshop booking is marked '
-            . 'Attended. Restrict the survey to this group.',
+        'description'       => get_string('attendedgroup_desc', 'local_workshops'),
         'descriptionformat' => FORMAT_HTML,
     ]);
 }
@@ -467,10 +435,10 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
     $name = trim($participant->firstname . ' ' . $participant->lastname);
 
     if (empty($workshop->courseid) || !$DB->record_exists('course', ['id' => $workshop->courseid])) {
-        return ['code' => 'nocourse', 'message' => 'No linked Moodle course.'];
+        return ['code' => 'nocourse', 'message' => get_string('sync_nocourse', 'local_workshops')];
     }
     if (!get_config('local_workshops', 'autoenrol')) {
-        return ['code' => 'disabled', 'message' => 'Automatic course enrolment is turned off in Workshop Scheduler settings.'];
+        return ['code' => 'disabled', 'message' => get_string('sync_disabled', 'local_workshops')];
     }
     $courseid = (int)$workshop->courseid;
 
@@ -494,16 +462,17 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
                     $participant->userid = $user->id;
                 }
             }
-            return ['code' => 'skipped', 'message' => "$name: status {$participant->bookingstatus}, not enrolled."];
+            $a = (object)['name' => $name, 'status' => local_workshops_value_label('booking', $participant->bookingstatus)];
+            return ['code' => 'skipped', 'message' => get_string('sync_skipped', 'local_workshops', $a)];
         }
 
         $created = false;
         if (!$user) {
             if (!get_config('local_workshops', 'autocreateusers')) {
-                return ['code' => 'nouser', 'message' => "$name: no Moodle account with this email."];
+                return ['code' => 'nouser', 'message' => get_string('sync_nouser', 'local_workshops', $name)];
             }
             if (!has_capability('moodle/user:create', context_system::instance())) {
-                return ['code' => 'nopermission', 'message' => "$name: you don't have permission to create Moodle accounts."];
+                return ['code' => 'nopermission', 'message' => get_string('sync_nocreate', 'local_workshops', $name)];
             }
             $user = local_workshops_create_user($participant->firstname, $participant->lastname, $participant->email);
             $created = true;
@@ -519,7 +488,7 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
             !is_enrolled($coursecontext, $user->id, '', true)
                 && !has_capability('enrol/manual:enrol', $coursecontext)
         ) {
-            return ['code' => 'nopermission', 'message' => "$name: you don't have permission to enrol users in this course."];
+            return ['code' => 'nopermission', 'message' => get_string('sync_noenrol', 'local_workshops', $name)];
         }
 
         $newenrol = local_workshops_ensure_enrolled($courseid, (int)$user->id);
@@ -533,15 +502,16 @@ function local_workshops_sync_participant(stdClass $workshop, stdClass $particip
         }
 
         if ($created) {
-            return ['code' => 'created', 'message' => "$name: Moodle account created and enrolled (login details emailed)."];
+            return ['code' => 'created', 'message' => get_string('sync_created', 'local_workshops', $name)];
         }
         if ($newenrol) {
-            return ['code' => 'enrolled', 'message' => "$name: enrolled in the course."];
+            return ['code' => 'enrolled', 'message' => get_string('sync_enrolled', 'local_workshops', $name)];
         }
-        return ['code' => 'ok', 'message' => "$name: course access up to date."];
+        return ['code' => 'ok', 'message' => get_string('sync_ok', 'local_workshops', $name)];
     } catch (Throwable $e) {
         debugging('local_workshops sync failed for participant ' . $participant->id . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
-        return ['code' => 'error', 'message' => "$name: course sync failed (" . $e->getMessage() . ')'];
+        $a = (object)['name' => $name, 'error' => $e->getMessage()];
+        return ['code' => 'error', 'message' => get_string('sync_error', 'local_workshops', $a)];
     }
 }
 
@@ -565,17 +535,17 @@ function local_workshops_send_attended_email(stdClass $workshop, stdClass $parti
         return ['code' => 'disabled', 'message' => ''];
     }
     if (empty($workshop->courseid) || !($course = $DB->get_record('course', ['id' => $workshop->courseid]))) {
-        return ['code' => 'nocourse', 'message' => "$name: no linked course, attendance email not sent."];
+        return ['code' => 'nocourse', 'message' => get_string('attmail_nocourse', 'local_workshops', $name)];
     }
     $user = empty($participant->userid) ? false
         : $DB->get_record('user', ['id' => $participant->userid, 'deleted' => 0, 'suspended' => 0]);
     if (!$user) {
-        return ['code' => 'nouser', 'message' => "$name: no active Moodle account, attendance email not sent."];
+        return ['code' => 'nouser', 'message' => get_string('attmail_nouser', 'local_workshops', $name)];
     }
     $coursecontext = context_course::instance($course->id);
     // Active enrolment only: a suspended one can't open the link.
     if (!is_enrolled($coursecontext, $user->id, '', true)) {
-        return ['code' => 'notenrolled', 'message' => "$name: not enrolled in the course, attendance email not sent."];
+        return ['code' => 'notenrolled', 'message' => get_string('attmail_notenrolled', 'local_workshops', $name)];
     }
 
     $courseurl = (new moodle_url('/course/view.php', ['id' => $course->id]))->out(false);
@@ -620,9 +590,9 @@ function local_workshops_send_attended_email(stdClass $workshop, stdClass $parti
         $ok = false;
     }
     if (!$ok) {
-        return ['code' => 'failed', 'message' => "$name: attendance email could not be sent."];
+        return ['code' => 'failed', 'message' => get_string('attmail_failed', 'local_workshops', $name)];
     }
-    return ['code' => 'sent', 'message' => "$name: course link emailed."];
+    return ['code' => 'sent', 'message' => get_string('attmail_sent', 'local_workshops', $name)];
 }
 
 /**
@@ -652,28 +622,21 @@ function local_workshops_sync_workshop(stdClass $workshop): array {
  * @return string
  */
 function local_workshops_sync_summary(array $summary): string {
-    $parts = [];
-    $labels = [
-        'created'      => 'new accounts created',
-        'enrolled'     => 'enrolled',
-        'ok'           => 'already enrolled',
-        'skipped'      => 'not enrolled (cancelled/waitlisted/no show)',
-        'nouser'       => 'no Moodle account',
-        'nopermission' => 'permission denied',
-        'error'        => 'failed',
-    ];
-    foreach ($labels as $code => $label) {
-        if (!empty($summary[$code])) {
-            $parts[] = $summary[$code] . ' ' . $label;
-        }
-    }
     if (!empty($summary['nocourse'])) {
-        return 'No linked Moodle course — nothing to sync.';
+        return get_string('syncsummary_nocourse', 'local_workshops');
     }
     if (!empty($summary['disabled'])) {
-        return 'Automatic course enrolment is turned off in Workshop Scheduler settings.';
+        return get_string('sync_disabled', 'local_workshops');
     }
-    $out = $parts ? 'Course sync: ' . implode(', ', $parts) . '.' : 'Course sync: nothing to do.';
+    $parts = [];
+    foreach (['created', 'enrolled', 'ok', 'skipped', 'nouser', 'nopermission', 'error'] as $code) {
+        if (!empty($summary[$code])) {
+            $parts[] = get_string('syncsummary_' . $code, 'local_workshops', (int)$summary[$code]);
+        }
+    }
+    $out = $parts
+        ? get_string('syncsummary', 'local_workshops', implode(', ', $parts))
+        : get_string('syncsummary_nothing', 'local_workshops');
     if (!empty($summary['messages'])) {
         $out .= ' ' . implode(' ', array_slice($summary['messages'], 0, 5));
     }
@@ -686,13 +649,8 @@ function local_workshops_sync_summary(array $summary): string {
  * @param string $type
  */
 function local_workshops_delivery_badge($type) {
-    $classes = [
-        'Face-to-Face' => 'lw-badge lw-badge-f2f',
-        'Webinar'      => 'lw-badge lw-badge-webinar',
-        'Hybrid'       => 'lw-badge lw-badge-hybrid',
-    ];
-    $cls = isset($classes[$type]) ? $classes[$type] : 'lw-badge';
-    return '<span class="' . $cls . '">' . htmlspecialchars($type) . '</span>';
+    $b = local_workshops_badge('delivery', (string)$type);
+    return html_writer::span(s($b['label']), $b['class']);
 }
 
 /**
@@ -1033,12 +991,11 @@ function local_workshops_send_confirmed_email(stdClass $workshop, stdClass $part
     }
     if ($workshop->deliverytype !== 'Face-to-Face' && empty($workshop->teamslink)) {
         return ['code' => 'nolink',
-            'message' => "$name: confirmation email not sent - the workshop has no meeting link yet. "
-                . "Add it, then use 'Email joining details'."];
+            'message' => get_string('confmail_nolink', 'local_workshops', $name)];
     }
     $user = local_workshops_email_recipient($participant);
     if (!$user) {
-        return ['code' => 'nouser', 'message' => "$name: no valid email address, confirmation email not sent."];
+        return ['code' => 'nouser', 'message' => get_string('confmail_nouser', 'local_workshops', $name)];
     }
 
     $tz = core_date::get_user_timezone($user);
@@ -1131,9 +1088,9 @@ function local_workshops_send_confirmed_email(stdClass $workshop, stdClass $part
     // The temp file is not deleted here: if mail is queued it is read after this
     // call. local_workshops_write_ics_tempfile() clears files older than a day.
     if (!$ok) {
-        return ['code' => 'failed', 'message' => "$name: confirmation email could not be sent."];
+        return ['code' => 'failed', 'message' => get_string('confmail_failed', 'local_workshops', $name)];
     }
-    return ['code' => 'sent', 'message' => "$name: joining details emailed."];
+    return ['code' => 'sent', 'message' => get_string('confmail_sent', 'local_workshops', $name)];
 }
 
 /**
@@ -1204,12 +1161,12 @@ function local_workshops_send_booked_email(stdClass $workshop, stdClass $partici
     }
     $course = !empty($workshop->courseid) ? $DB->get_record('course', ['id' => $workshop->courseid]) : null;
     if (!$course) {
-        return ['code' => 'nocourse', 'message' => "$name: welcome email not sent - the workshop has no linked course."];
+        return ['code' => 'nocourse', 'message' => get_string('welcomemail_nocourse', 'local_workshops', $name)];
     }
     $user = !empty($participant->userid)
         ? $DB->get_record('user', ['id' => $participant->userid, 'deleted' => 0, 'suspended' => 0]) : null;
     if (!$user) {
-        return ['code' => 'nouser', 'message' => "$name: welcome email not sent - no Moodle account linked."];
+        return ['code' => 'nouser', 'message' => get_string('welcomemail_nouser', 'local_workshops', $name)];
     }
 
     $tz = core_date::get_user_timezone($user);
@@ -1259,9 +1216,9 @@ function local_workshops_send_booked_email(stdClass $workshop, stdClass $partici
         $ok = false;
     }
     if (!$ok) {
-        return ['code' => 'failed', 'message' => "$name: welcome email could not be sent."];
+        return ['code' => 'failed', 'message' => get_string('welcomemail_failed', 'local_workshops', $name)];
     }
-    return ['code' => 'sent', 'message' => "$name: welcome email sent."];
+    return ['code' => 'sent', 'message' => get_string('welcomemail_sent', 'local_workshops', $name)];
 }
 
 /**
@@ -1347,7 +1304,23 @@ function local_workshops_calendar_url(stdClass $workshop): moodle_url {
 function local_workshops_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     global $DB;
 
-    if ($context->contextlevel != CONTEXT_SYSTEM || $filearea !== 'calendar' || count($args) < 3) {
+    if ($context->contextlevel != CONTEXT_SYSTEM) {
+        return false;
+    }
+    if ($filearea === 'documents') {
+        // Workshop documents: only people who can view workshops may download them.
+        require_login();
+        require_capability('local/workshops:view', $context);
+        $itemid = (int)array_shift($args);
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        $file = get_file_storage()->get_file($context->id, 'local_workshops', 'documents', $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        send_stored_file($file, 0, 0, true, $options);
+    }
+    if ($filearea !== 'calendar' || count($args) < 3) {
         return false;
     }
     $workshopid = (int)array_shift($args);
@@ -1396,4 +1369,147 @@ function local_workshops_csv_safe($value): string {
         return "'" . $value;
     }
     return $value;
+}
+
+/**
+ * The language string keys for the fixed values stored in the database.
+ *
+ * Values such as 'No Show' or 'Face-to-Face' are stored in English (they are keys, other
+ * plugins read them). They are shown to people through these strings.
+ *
+ * @return array kind => [stored value => [string key suffix, badge CSS class]]
+ */
+function local_workshops_value_map(): array {
+    return [
+        'booking' => [
+            'Booked'     => ['booked', 'lw-badge-bk-booked'],
+            'Confirmed'  => ['confirmed', 'lw-badge-bk-confirmed'],
+            'Waitlisted' => ['waitlisted', 'lw-badge-bk-waitlisted'],
+            'Cancelled'  => ['cancelled', 'lw-badge-bk-cancelled'],
+            'Attended'   => ['attended', 'lw-badge-bk-attended'],
+            'No Show'    => ['noshow', 'lw-badge-bk-noshow'],
+        ],
+        'status' => [
+            'Draft'         => ['draft', 'lw-badge-draft'],
+            'Planned'       => ['planned', 'lw-badge-planned'],
+            'Scheduled'     => ['scheduled', 'lw-badge-scheduled'],
+            'In Progress'   => ['inprogress', 'lw-badge-inprogress'],
+            'Confirmed'     => ['confirmed', 'lw-badge-confirmed'],
+            'Waitlist Open' => ['waitlistopen', 'lw-badge-waitlistopen'],
+            'Completed'     => ['completed', 'lw-badge-completed'],
+            'Cancelled'     => ['cancelled', 'lw-badge-cancelled'],
+            'Postponed'     => ['postponed', 'lw-badge-postponed'],
+        ],
+        'delivery' => [
+            'Face-to-Face' => ['f2f', 'lw-badge-f2f'],
+            'Webinar'      => ['webinar', 'lw-badge-webinar'],
+            'Hybrid'       => ['hybrid', 'lw-badge-hybrid'],
+        ],
+        'task' => [
+            'Pending'     => ['pending', 'lw-badge-draft'],
+            'In Progress' => ['inprogress', 'lw-badge-scheduled'],
+            'Complete'    => ['complete', 'lw-badge-completed'],
+        ],
+        'doctype' => [
+            'Venue Booking'        => ['venuebooking', 'lw-badge-doctype'],
+            'Catering Order'       => ['cateringorder', 'lw-badge-doctype'],
+            'Trainer Brief'        => ['trainerbrief', 'lw-badge-doctype'],
+            'Client Documentation' => ['clientdoc', 'lw-badge-doctype'],
+            'Workshop Resources'   => ['resources', 'lw-badge-doctype'],
+            'Other'                => ['other', 'lw-badge-doctype'],
+        ],
+    ];
+}
+
+/**
+ * The display label of a stored value (booking status, workshop status, delivery type,
+ * task status or document type). Unknown values are shown as stored.
+ *
+ * @param string $kind booking, status, delivery, task or doctype.
+ * @param string $value The stored value.
+ * @return string
+ */
+function local_workshops_value_label(string $kind, string $value): string {
+    $map = local_workshops_value_map();
+    if (isset($map[$kind][$value])) {
+        return get_string($kind . '_' . $map[$kind][$value][0], 'local_workshops');
+    }
+    return $value;
+}
+
+/**
+ * Badge data (CSS class and label) for a stored value, for templates.
+ *
+ * @param string $kind booking, status, delivery, task or doctype.
+ * @param string $value The stored value.
+ * @return array ['class' => string, 'label' => string]
+ */
+function local_workshops_badge(string $kind, string $value): array {
+    $map = local_workshops_value_map();
+    $class = isset($map[$kind][$value]) ? $map[$kind][$value][1] : '';
+    return [
+        'class' => trim('lw-badge ' . $class),
+        'label' => local_workshops_value_label($kind, $value),
+    ];
+}
+
+/**
+ * Options (value => label) for a select of stored values.
+ *
+ * @param string $kind booking, status, delivery or doctype.
+ * @param string[] $values The stored values.
+ * @return array
+ */
+function local_workshops_value_options(string $kind, array $values): array {
+    $out = [];
+    foreach ($values as $v) {
+        $out[$v] = local_workshops_value_label($kind, $v);
+    }
+    return $out;
+}
+
+/**
+ * Options for a template select: a list of value/label/selected entries.
+ *
+ * @param array $options value => label.
+ * @param string $selected The selected value.
+ * @return array
+ */
+function local_workshops_template_options(array $options, string $selected = ''): array {
+    $out = [];
+    foreach ($options as $value => $label) {
+        $out[] = ['value' => (string)$value, 'label' => (string)$label, 'selected' => (string)$value === $selected];
+    }
+    return $out;
+}
+
+/**
+ * A text value for the information grid, or the "none" dash when empty.
+ *
+ * @param mixed $value
+ * @param bool $multiline Keep line breaks.
+ * @return string HTML.
+ */
+function local_workshops_view_text($value, bool $multiline = false): string {
+    $value = trim((string)$value);
+    if ($value === '') {
+        return get_string('none', 'local_workshops');
+    }
+    return $multiline ? nl2br(s($value)) : s($value);
+}
+
+/**
+ * Clean one imported row with Moodle's parameter cleaning.
+ *
+ * @param array $row Raw row (firstname, lastname, email, organisation).
+ * @return array Cleaned row.
+ */
+function local_workshops_import_clean_row(array $row): array {
+    return [
+        'firstname'    => trim(clean_param((string)($row['firstname'] ?? ''), PARAM_TEXT)),
+        'lastname'     => trim(clean_param((string)($row['lastname'] ?? ''), PARAM_TEXT)),
+        'email'        => trim(clean_param(trim((string)($row['email'] ?? '')), PARAM_EMAIL)),
+        'rawemail'     => trim(clean_param((string)($row['email'] ?? ''), PARAM_TEXT)),
+        'organisation' => trim(clean_param((string)($row['organisation'] ?? ''), PARAM_TEXT)),
+    ];
 }

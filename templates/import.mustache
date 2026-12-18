@@ -1,0 +1,106 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_workshops/import
+
+    Import participants from a CSV file: upload, preview and confirm.
+
+    Example context (json):
+    {
+        "backurl": "https://example.com/local/workshops/view.php?id=3&tab=participants",
+        "title": "Import Participants: First aid refresher",
+        "uploadform": "",
+        "cancelurl": "https://example.com/local/workshops/view.php?id=3&tab=participants",
+        "preview": {
+            "summary": "1 will be imported, 0 duplicates, 1 invalid.",
+            "canimport": true,
+            "confirmlabel": "Confirm Import (1 participants)",
+            "actionurl": "https://example.com/local/workshops/import.php?workshopid=3",
+            "sesskey": "abc123",
+            "rows": [
+                {"rownum": 2, "index": 0, "firstname": "Alex", "lastname": "Lee", "email": "alex@example.com",
+                    "organisation": "Acme", "ok": true, "duplicate": false, "invalid": false, "message": ""},
+                {"rownum": 3, "index": 1, "firstname": "Sam", "lastname": "Jones", "email": "sam@",
+                    "organisation": "", "ok": false, "duplicate": false, "invalid": true, "message": "Invalid email"}
+            ],
+            "okrows": [
+                {"index": 0, "firstname": "Alex", "lastname": "Lee", "email": "alex@example.com", "organisation": "Acme"}
+            ]
+        }
+    }
+}}
+<div class="lw-container">
+    <div class="lw-breadcrumb">
+        <a href="{{backurl}}">&larr; {{#str}} backtoparticipants, local_workshops {{/str}}</a>
+    </div>
+    <h2>{{title}}</h2>
+    <div class="lw-import-info card">
+        <p><strong>{{#str}} importformat, local_workshops {{/str}}</strong> {{#str}} importformat_desc, local_workshops {{/str}}</p>
+        <code>firstname, lastname, email, organisation</code>
+        <p class="lw-import-note">{{#str}} importformat_skip, local_workshops {{/str}}</p>
+    </div>
+    {{{uploadform}}}
+    {{#preview}}
+        <h3 class="lw-import-preview-title">{{#str}} importpreview, local_workshops {{/str}}</h3>
+        <p>{{summary}}</p>
+        <table class="lw-table table table-sm">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} importrow, local_workshops {{/str}}</th>
+                    <th scope="col">{{#str}} firstname, local_workshops {{/str}}</th>
+                    <th scope="col">{{#str}} lastname, local_workshops {{/str}}</th>
+                    <th scope="col">{{#str}} email, local_workshops {{/str}}</th>
+                    <th scope="col">{{#str}} organisation, local_workshops {{/str}}</th>
+                    <th scope="col">{{#str}} importstatus, local_workshops {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                    <tr{{^ok}} class="table-warning"{{/ok}}>
+                        <td>{{rownum}}</td>
+                        <td>{{firstname}}</td>
+                        <td>{{lastname}}</td>
+                        <td>{{email}}</td>
+                        <td>{{organisation}}</td>
+                        <td>
+                            {{#ok}}<span class="lw-badge lw-badge-completed">{{#str}} importok, local_workshops {{/str}}</span>{{/ok}}
+                            {{#duplicate}}<span class="lw-badge lw-badge-postponed">{{#str}} importduplicate, local_workshops {{/str}}</span>{{/duplicate}}
+                            {{#invalid}}<span class="lw-badge lw-badge-cancelled">{{#str}} importinvalidreason, local_workshops, {{message}} {{/str}}</span>{{/invalid}}
+                        </td>
+                    </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+        {{#canimport}}
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="doimport" value="1">
+                {{#okrows}}
+                    <input type="hidden" name="rows[{{index}}][firstname]" value="{{firstname}}">
+                    <input type="hidden" name="rows[{{index}}][lastname]" value="{{lastname}}">
+                    <input type="hidden" name="rows[{{index}}][email]" value="{{email}}">
+                    <input type="hidden" name="rows[{{index}}][organisation]" value="{{organisation}}">
+                {{/okrows}}
+                <button type="submit" class="btn btn-primary">{{confirmlabel}}</button>
+                <a href="{{cancelurl}}" class="btn btn-secondary">{{#str}} cancel, local_workshops {{/str}}</a>
+            </form>
+        {{/canimport}}
+        {{^canimport}}
+            <p>{{#str}} importnothing, local_workshops {{/str}}</p>
+        {{/canimport}}
+    {{/preview}}
+</div>

@@ -22,297 +22,173 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// This file is part of Moodle - http://moodle.org/.
 require_once('../../config.php');
-require_login();
 require_once($CFG->libdir . '/adminlib.php');
+require_once($CFG->libdir . '/csvlib.class.php');
 require_once($CFG->dirroot . '/local/workshops/lib.php');
 
-// CRITICAL: import.php is not its own admin node, but renders with the 'admin' layout.
-// Anchor it under 'Manage Workshops' so the admin tree can locate it; an unlocated
-// admin-layout page collapses BOTH the primary and secondary navigation.
+$workshopid = required_param('workshopid', PARAM_INT);
+
+// Import.php renders with the 'admin' layout, so it is anchored under 'Manage Workshops'
+// (an unlocated admin-layout page collapses the navigation).
+require_login();
 admin_externalpage_setup('local_workshops_manage');
 $context = context_system::instance();
 require_capability('local/workshops:manageparticipants', $context);
 
-$workshopid = required_param('workshopid', PARAM_INT);
-$workshop   = $DB->get_record('local_workshops', ['id' => $workshopid], '*', MUST_EXIST);
+$workshop = $DB->get_record('local_workshops', ['id' => $workshopid], '*', MUST_EXIST);
+$pageurl = new moodle_url('/local/workshops/import.php', ['workshopid' => $workshopid]);
+$returnurl = new moodle_url('/local/workshops/view.php', ['id' => $workshopid, 'tab' => 'participants']);
 
-// Admin_externalpage_setup() set the 'admin' layout and context; override URL/title/heading.
-$PAGE->set_url('/local/workshops/import.php', ['workshopid' => $workshopid]);
-$PAGE->set_title('Import Participants — ' . $workshop->workshopname);
-$PAGE->set_heading('Import Participants');
-$results   = null;
-$previewed = false;
+$PAGE->set_url($pageurl);
+$PAGE->set_title(get_string('importparticipantsfor', 'local_workshops', format_string($workshop->workshopname)));
+$PAGE->set_heading(get_string('importparticipants', 'local_workshops'));
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
-    $doimport = optional_param('doimport', 0, PARAM_INT);
-
-    if ($doimport) {
-        // Confirm step: row data was embedded as hidden fields in the preview form,
-        // so no CSV file re-upload is needed (and none will be present).
-        // Use filter_input to access POST data without superglobal reference —
-        // optional_param_array cannot handle 2D arrays (each row is
-        // an array of fields) without Moodle attempting to clean_param an array value
-        // with a scalar PARAM type, which throws an exception.
-        $postdata = filter_input_array(INPUT_POST, FILTER_UNSAFE_RAW) ?: [];
-        $postedrows = isset($postdata['rows']) ? (array)$postdata['rows'] : [];
-        $imported = 0;
-        $skipped  = 0;
-        $syncsummary = ['messages' => []];
-        $welcomesent = 0;
-        foreach ($postedrows as $row) {
-            $rowstatus = isset($row['status']) ? $row['status'] : 'invalid';
-            if ($rowstatus === 'ok') {
-                $email     = isset($row['email']) ? trim($row['email']) : '';
-                $firstname = isset($row['firstname']) ? trim($row['firstname']) : '';
-                $lastname  = isset($row['lastname']) ? trim($row['lastname']) : '';
-                $org       = isset($row['organisation']) ? trim($row['organisation']) : '';
-                // Re-check still valid and not a duplicate (race condition guard).
-                if (empty($email) || !validate_email($email)) {
-                    $skipped++;
-                    continue;
-                }
-                if (
-                    $DB->record_exists_select(
-                        'local_workshops_participants',
-                        'workshopid = :wid AND ' . $DB->sql_equal('email', ':email', false),
-                        ['wid' => $workshopid, 'email' => $email]
-                    )
-                ) {
-                    $skipped++;
-                    continue;
-                }
-                $moodleuser = local_workshops_find_user_by_email($email);
-                $rec = (object)[
-                    'workshopid'    => $workshopid,
-                    'userid'        => $moodleuser ? $moodleuser->id : null,
-                    'firstname'     => $firstname,
-                    'lastname'      => $lastname,
-                    'email'         => $email,
-                    'organisation'  => $org,
-                    'bookingstatus' => 'Booked',
-                    'bookingdate'   => time(),
-                    'notes'         => '',
-                ];
-                $rec->id = $DB->insert_record('local_workshops_participants', $rec);
-                $imported++;
-
-                // Create account if needed, enrol into the linked course and workshop group.
-                $r = local_workshops_sync_participant($workshop, $rec);
-                $syncsummary[$r['code']] = ($syncsummary[$r['code']] ?? 0) + 1;
-                if (in_array($r['code'], ['nouser', 'nopermission', 'error'], true)) {
-                    $syncsummary['messages'][] = $r['message'];
-                }
-
-                // Welcome email (course link, username, workshop date).
-                $mail = local_workshops_send_booked_email($workshop, $rec);
-                if ($mail['code'] === 'sent') {
-                    $welcomesent++;
-                }
-            } else {
-                $skipped++;
-            }
+// Confirm step: the previewed rows come back as hidden fields, so no re-upload is needed.
+$doimport = optional_param('doimport', 0, PARAM_BOOL);
+if ($doimport && ($submitted = data_submitted()) && confirm_sesskey()) {
+    $postedrows = isset($submitted->rows) && is_array($submitted->rows) ? $submitted->rows : [];
+    $imported = 0;
+    $skipped = 0;
+    $syncsummary = ['messages' => []];
+    $welcomesent = 0;
+    foreach ($postedrows as $raw) {
+        $row = local_workshops_import_clean_row((array)$raw);
+        // Check again: the email must still be valid and not already booked.
+        if ($row['email'] === '' || !validate_email($row['email'])) {
+            $skipped++;
+            continue;
         }
-        redirect(
-            new moodle_url('/local/workshops/view.php', ['id' => $workshopid, 'tab' => 'participants']),
-            "Import complete: $imported imported, $skipped skipped. "
-                . ($imported ? local_workshops_sync_summary($syncsummary) : '')
-                . ($welcomesent ? ' Welcome email sent to ' . $welcomesent . '.' : ''),
-            null,
-            \core\output\notification::NOTIFY_SUCCESS
+        $exists = $DB->record_exists_select(
+            'local_workshops_participants',
+            'workshopid = :wid AND ' . $DB->sql_equal('email', ':email', false),
+            ['wid' => $workshopid, 'email' => $row['email']]
         );
-    } else {
-        // Preview step: parse the uploaded CSV file.
-        if (!isset($_FILES['csvfile']) || $_FILES['csvfile']['error'] !== UPLOAD_ERR_OK) {
-            $results = ['error' => 'No file uploaded or upload error.'];
-        } else {
-            $tmpfile = $_FILES['csvfile']['tmp_name'];
-            $rows = [];
-            $fh = fopen($tmpfile, 'r');
+        if ($exists) {
+            $skipped++;
+            continue;
+        }
+        $moodleuser = local_workshops_find_user_by_email($row['email']);
+        $rec = (object)[
+            'workshopid'    => $workshopid,
+            'userid'        => $moodleuser ? $moodleuser->id : null,
+            'firstname'     => $row['firstname'],
+            'lastname'      => $row['lastname'],
+            'email'         => $row['email'],
+            'organisation'  => $row['organisation'],
+            'bookingstatus' => 'Booked',
+            'bookingdate'   => time(),
+            'notes'         => '',
+        ];
+        $rec->id = $DB->insert_record('local_workshops_participants', $rec);
+        $imported++;
 
-            // Skip header row.
-            $header = fgetcsv($fh);
-            $header = array_map('strtolower', array_map('trim', $header));
-            $colmap = [];
-            foreach (['firstname', 'lastname', 'email', 'organisation'] as $col) {
-                $idx = array_search($col, $header);
-                $colmap[$col] = $idx !== false ? $idx : -1;
-            }
-
-            $rownum = 1;
-            while (($data = fgetcsv($fh)) !== false) {
-                $rownum++;
-                $row = [
-                    'firstname'    => $colmap['firstname'] >= 0 ? trim($data[$colmap['firstname']]) : '',
-                    'lastname'     => $colmap['lastname'] >= 0 ? trim($data[$colmap['lastname']]) : '',
-                    'email'        => $colmap['email'] >= 0 ? trim($data[$colmap['email']]) : '',
-                    'organisation' => $colmap['organisation'] >= 0 ? trim($data[$colmap['organisation']]) : '',
-                    'rownum'       => $rownum,
-                    'status'       => 'ok',
-                    'message'      => '',
-                ];
-
-                if (empty($row['email'])) {
-                    $row['status']  = 'invalid';
-                    $row['message'] = 'Missing email';
-                } else if (!validate_email($row['email'])) {
-                    $row['status']  = 'invalid';
-                    $row['message'] = 'Invalid email';
-                } else if (
-                    $DB->record_exists('local_workshops_participants', ['workshopid' => $workshopid, 'email' => $row['email']])
-                ) {
-                    $row['status']  = 'duplicate';
-                    $row['message'] = 'Already booked';
-                }
-
-                $rows[] = $row;
-            }
-            fclose($fh);
-            $previewed = true;
-            $results   = $rows;
+        // Create the account if needed, enrol into the linked course and workshop group.
+        $r = local_workshops_sync_participant($workshop, $rec);
+        $syncsummary[$r['code']] = ($syncsummary[$r['code']] ?? 0) + 1;
+        if (in_array($r['code'], ['nouser', 'nopermission', 'error'], true)) {
+            $syncsummary['messages'][] = $r['message'];
+        }
+        if (local_workshops_send_booked_email($workshop, $rec)['code'] === 'sent') {
+            $welcomesent++;
         }
     }
+    $message = get_string('importcomplete', 'local_workshops', (object)['imported' => $imported, 'skipped' => $skipped]);
+    if ($imported) {
+        $message .= ' ' . local_workshops_sync_summary($syncsummary);
+    }
+    if ($welcomesent) {
+        $message .= ' ' . get_string('importwelcomesent', 'local_workshops', $welcomesent);
+    }
+    redirect($returnurl, $message, null, \core\output\notification::NOTIFY_SUCCESS);
 }
+
+// Preview step: read the uploaded CSV.
+$mform = new \local_workshops\form\import_csv($pageurl, ['workshopid' => $workshopid]);
+$preview = null;
+if ($mform->get_data()) {
+    $content = (string)$mform->get_file_content('csvfile');
+    $iid = csv_import_reader::get_new_iid('local_workshops');
+    $reader = new csv_import_reader($iid, 'local_workshops');
+    $reader->load_csv_content($content, 'UTF-8', 'comma');
+    $header = array_map(function ($col) {
+        return core_text::strtolower(trim((string)$col));
+    }, (array)$reader->get_columns());
+    $colmap = [];
+    foreach (['firstname', 'lastname', 'email', 'organisation'] as $col) {
+        $idx = array_search($col, $header, true);
+        $colmap[$col] = $idx === false ? -1 : $idx;
+    }
+    $rows = [];
+    $counts = ['ok' => 0, 'duplicate' => 0, 'invalid' => 0];
+    $seen = [];
+    $reader->init();
+    $rownum = 1;
+    while ($line = $reader->next()) {
+        $rownum++;
+        $raw = [];
+        foreach ($colmap as $col => $idx) {
+            $raw[$col] = $idx >= 0 ? (string)($line[$idx] ?? '') : '';
+        }
+        $row = local_workshops_import_clean_row($raw);
+        $status = 'ok';
+        $message = '';
+        if ($row['rawemail'] === '') {
+            $status = 'invalid';
+            $message = get_string('importmissingemail', 'local_workshops');
+        } else if ($row['email'] === '' || !validate_email($row['email'])) {
+            $status = 'invalid';
+            $message = get_string('importinvalidemail', 'local_workshops');
+        } else if (
+            isset($seen[core_text::strtolower($row['email'])]) || $DB->record_exists_select(
+                'local_workshops_participants',
+                'workshopid = :wid AND ' . $DB->sql_equal('email', ':email', false),
+                ['wid' => $workshopid, 'email' => $row['email']]
+            )
+        ) {
+            $status = 'duplicate';
+            $message = get_string('importalreadybooked', 'local_workshops');
+        }
+        if ($status === 'ok') {
+            $seen[core_text::strtolower($row['email'])] = true;
+        }
+        $counts[$status]++;
+        $rows[] = [
+            'rownum' => $rownum,
+            'index' => count($rows),
+            'firstname' => $row['firstname'],
+            'lastname' => $row['lastname'],
+            'email' => $row['email'] !== '' ? $row['email'] : $row['rawemail'],
+            'organisation' => $row['organisation'],
+            'ok' => $status === 'ok',
+            'duplicate' => $status === 'duplicate',
+            'invalid' => $status === 'invalid',
+            'message' => $message,
+        ];
+    }
+    $reader->close();
+    $reader->cleanup();
+    $preview = [
+        'summary' => get_string('importsummary', 'local_workshops', (object)$counts),
+        'rows' => $rows,
+        'okrows' => array_values(array_filter($rows, function ($r) {
+            return $r['ok'];
+        })),
+        'canimport' => $counts['ok'] > 0,
+        'confirmlabel' => get_string('confirmimport', 'local_workshops', $counts['ok']),
+        'actionurl' => $pageurl->out(false),
+        'sesskey' => sesskey(),
+    ];
+}
+
+$templatedata = [
+    'backurl' => $returnurl->out(false),
+    'title' => get_string('importparticipantsfor', 'local_workshops', format_string($workshop->workshopname)),
+    'uploadform' => $mform->render(),
+    'preview' => $preview,
+    'cancelurl' => $returnurl->out(false),
+];
 
 echo $OUTPUT->header();
-echo '<div class="lw-container">' . "\n";
-echo '<div class="lw-breadcrumb">' . "\n";
-echo '    <a href="';
-
-echo (new moodle_url('/local/workshops/view.php', ['id' => $workshopid, 'tab' => 'participants']))->out();
-echo '">&larr; Back to Participants</a>' . "\n";
-echo '</div>' . "\n";
-echo '<h2>Import Participants — ';
-
-echo s($workshop->workshopname);
-echo '</h2>' . "\n";
-echo '<div class="lw-import-info card" style="padding:1rem;margin-bottom:1rem">' . "\n";
-echo '    <p><strong>CSV Format:</strong> The file must contain these columns (header row required):</p>' . "\n";
-echo '    <code>firstname, lastname, email, organisation</code>' . "\n";
-echo '    <p style="margin-top:0.5rem">Rows with duplicate emails (already booked) will be skipped. Rows with' .
-    ' invalid emails will be skipped.</p>' . "\n";
-echo '</div>' . "\n";
-echo '<form method="post" enctype="multipart/form-data" action="';
-
-echo (new moodle_url('/local/workshops/import.php', ['workshopid' => $workshopid]))->out(false);
-echo '">' . "\n";
-echo '    <input type="hidden" name="sesskey" value="';
-
-echo sesskey();
-echo '">' . "\n";
-echo '    <input type="hidden" name="doimport" value="0" id="lw-doimport">' . "\n";
-echo '    <div class="lw-form-row">' . "\n";
-echo '        <label><strong>Select CSV File</strong></label>' . "\n";
-echo '        <input type="file" name="csvfile" accept=".csv" class="form-control" required>' . "\n";
-echo '    </div>' . "\n";
-echo '    <div style="margin-top:1rem">' . "\n";
-echo '        <button type="submit" class="btn btn-secondary">Preview Import</button>' . "\n";
-echo '    </div>' . "\n";
-echo '</form>' . "\n";
-
-if ($previewed && is_array($results)) {
-    echo '<h3 style="margin-top:2rem">Import Preview</h3>' . "\n";
-
-    $okcount  = count(array_filter($results, function ($r) {
-        return $r['status'] === 'ok';
-    }));
-    $dupcount = count(array_filter($results, function ($r) {
-        return $r['status'] === 'duplicate';
-    }));
-    $badcount = count(array_filter($results, function ($r) {
-        return $r['status'] === 'invalid';
-    }));
-    echo '<p>';
-
-    echo $okcount;
-    echo ' will be imported, ';
-
-    echo $dupcount;
-    echo ' duplicates, ';
-
-    echo $badcount;
-    echo ' invalid.</p>' . "\n";
-    echo '<table class="lw-table table table-sm">' . "\n";
-    echo '    <thead><tr><th>Row</th><th>First Name</th><th>Last' .
-        ' Name</th><th>Email</th><th>Organisation</th><th>Status</th></tr></thead>' . "\n";
-    echo '    <tbody>' . "\n";
-
-    foreach ($results as $r) {
-        echo '    <tr class="';
-
-        echo $r['status'] !== 'ok' ? 'table-warning' : '';
-        echo '">' . "\n";
-        echo '        <td>';
-
-        echo $r['rownum'];
-        echo '</td>' . "\n";
-        echo '        <td>';
-
-        echo s($r['firstname']);
-        echo '</td>' . "\n";
-        echo '        <td>';
-
-        echo s($r['lastname']);
-        echo '</td>' . "\n";
-        echo '        <td>';
-
-        echo s($r['email']);
-        echo '</td>' . "\n";
-        echo '        <td>';
-
-        echo s($r['organisation']);
-        echo '</td>' . "\n";
-        echo '        <td>' . "\n";
-
-        if ($r['status'] === 'ok') {
-            echo '                <span class="lw-badge lw-badge-completed">OK</span>' . "\n";
-        } else if ($r['status'] === 'duplicate') {
-            echo '                <span class="lw-badge lw-badge-postponed">Duplicate</span>' . "\n";
-        } else {
-            echo '                <span class="lw-badge lw-badge-cancelled">Invalid: ';
-
-            echo s($r['message']);
-            echo '</span>' . "\n";
-        }
-        echo '        </td>' . "\n";
-        echo '    </tr>' . "\n";
-    }
-    echo '    </tbody>' . "\n";
-    echo '</table>' . "\n";
-
-    if ($okcount > 0) {
-        echo '<form method="post" action="';
-
-        echo (new moodle_url('/local/workshops/import.php', ['workshopid' => $workshopid]))->out(false);
-        echo '">' . "\n";
-        echo '    <input type="hidden" name="sesskey" value="';
-
-        echo sesskey();
-        echo '">' . "\n";
-        echo '    <input type="hidden" name="doimport" value="1">' . "\n";
-
-        // Re-embed data so we don't need to re-upload the file.
-        foreach ($results as $i => $r) {
-            echo '<input type="hidden" name="rows[' . $i . '][firstname]"    value="' . s($r['firstname']) . '">';
-            echo '<input type="hidden" name="rows[' . $i . '][lastname]"     value="' . s($r['lastname']) . '">';
-            echo '<input type="hidden" name="rows[' . $i . '][email]"        value="' . s($r['email']) . '">';
-            echo '<input type="hidden" name="rows[' . $i . '][organisation]" value="' . s($r['organisation']) . '">';
-            echo '<input type="hidden" name="rows[' . $i . '][status]"       value="' . s($r['status']) . '">';
-        }
-        echo '    <button type="submit" class="btn btn-primary">Confirm Import (';
-
-        echo $okcount;
-        echo ' participants)</button>' . "\n";
-        echo '    <a href="';
-
-        echo (new moodle_url('/local/workshops/view.php', ['id' => $workshopid, 'tab' => 'participants']))->out();
-        echo '" class="btn btn-secondary">Cancel</a>' . "\n";
-        echo '</form>' . "\n";
-    } else {
-        echo '<p>Nothing to import.</p>' . "\n";
-    }
-}
-echo '</div>' . "\n";
-
+echo $OUTPUT->render_from_template('local_workshops/import', $templatedata);
 echo $OUTPUT->footer();
