@@ -1,0 +1,161 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_workshops/manage
+
+    The workshop list with filters.
+
+    Example context (json):
+    {
+        "createurl": "https://example.com/local/workshops/edit.php",
+        "settingsurl": "",
+        "actionurl": "https://example.com/local/workshops/manage.php",
+        "filtersearch": "",
+        "filtercustomer": "",
+        "filterdatefrom": "",
+        "filterdateto": "",
+        "programoptions": [{"value": "", "label": "All Programs", "selected": true}],
+        "statusoptions": [{"value": "", "label": "All Statuses", "selected": true}],
+        "deliveryoptions": [{"value": "", "label": "All Delivery Types", "selected": true}],
+        "traineroptions": [{"value": "0", "label": "All Trainers", "selected": true}],
+        "resultcount": "1 workshop(s) found",
+        "hasworkshops": true,
+        "confirmdelete": "Are you sure?",
+        "pagingbar": "",
+        "workshops": [
+            {"code": "WS-20261218-001", "name": "First aid refresher",
+                "viewurl": "https://example.com/local/workshops/view.php?id=3",
+                "editurl": "https://example.com/local/workshops/edit.php?id=3",
+                "deleteurl": "https://example.com/local/workshops/edit.php?id=3&delete=1",
+                "program": "ACA", "course": "First aid", "courseshort": "First aid", "trainers": "Sam Jones",
+                "date": "18 December 2026",
+                "statusbadge": {"class": "lw-badge lw-badge-draft", "label": "Draft"},
+                "deliverybadge": {"class": "lw-badge lw-badge-f2f", "label": "Face-to-Face"},
+                "count": 4}
+        ]
+    }
+}}
+<div class="lw-container">
+    <div class="lw-page-header">
+        <h2>{{#str}} manageworkshops, local_workshops {{/str}}</h2>
+        <div class="lw-page-header-actions">
+            {{#createurl}}
+                <a href="{{createurl}}" class="btn btn-primary">{{#str}} createworkshop, local_workshops {{/str}}</a>
+            {{/createurl}}
+            {{#settingsurl}}
+                <a href="{{settingsurl}}" class="btn btn-outline-secondary lw-settings-btn">{{#pix}} i/settings, core {{/pix}} {{#str}} settings, local_workshops {{/str}}</a>
+            {{/settingsurl}}
+        </div>
+    </div>
+    <div class="lw-filters card">
+        <form method="get" action="{{actionurl}}" id="lw-filter-form">
+            <div class="lw-filter-grid">
+                <div class="lw-filter-field">
+                    <label for="filtersearch">{{#str}} filtersearch, local_workshops {{/str}}</label>
+                    <input type="text" id="filtersearch" name="filtersearch" class="form-control" placeholder="{{#str}} filtersearch_placeholder, local_workshops {{/str}}" value="{{filtersearch}}">
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filterprogram">{{#str}} filterprogram, local_workshops {{/str}}</label>
+                    <select id="filterprogram" name="filterprogram" class="form-control">
+                        {{#programoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/programoptions}}
+                    </select>
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filterstatus">{{#str}} filterstatus, local_workshops {{/str}}</label>
+                    <select id="filterstatus" name="filterstatus" class="form-control">
+                        {{#statusoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/statusoptions}}
+                    </select>
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filterdelivery">{{#str}} filterdelivery, local_workshops {{/str}}</label>
+                    <select id="filterdelivery" name="filterdelivery" class="form-control">
+                        {{#deliveryoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/deliveryoptions}}
+                    </select>
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filtertrainer">{{#str}} filtertrainer, local_workshops {{/str}}</label>
+                    <select id="filtertrainer" name="filtertrainer" class="form-control">
+                        {{#traineroptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/traineroptions}}
+                    </select>
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filterdatefrom">{{#str}} filterdatefrom, local_workshops {{/str}}</label>
+                    <input type="date" id="filterdatefrom" name="filterdatefrom" class="form-control" value="{{filterdatefrom}}">
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filterdateto">{{#str}} filterdateto, local_workshops {{/str}}</label>
+                    <input type="date" id="filterdateto" name="filterdateto" class="form-control" value="{{filterdateto}}">
+                </div>
+                <div class="lw-filter-field">
+                    <label for="filtercustomer">{{#str}} filtercustomer, local_workshops {{/str}}</label>
+                    <input type="text" id="filtercustomer" name="filtercustomer" class="form-control" placeholder="{{#str}} filtercustomer_placeholder, local_workshops {{/str}}" value="{{filtercustomer}}">
+                </div>
+            </div>
+            <div class="lw-filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">{{#str}} applyfilters, local_workshops {{/str}}</button>
+                <a href="{{actionurl}}" class="btn btn-secondary btn-sm">{{#str}} clearfilters, local_workshops {{/str}}</a>
+            </div>
+        </form>
+    </div>
+    <p class="lw-results-count">{{resultcount}}</p>
+    {{^hasworkshops}}
+        <div class="lw-empty">
+            <p>{{#str}} noworkshopsfound, local_workshops {{/str}} {{#createurl}}<a href="{{createurl}}">{{#str}} createfirst, local_workshops {{/str}}</a>{{/createurl}}</p>
+        </div>
+    {{/hasworkshops}}
+    {{#hasworkshops}}
+        <div class="lw-table-wrap">
+            <table class="lw-table table table-hover">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} workshopcode, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} workshopname, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} program, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} linkedcourse, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} trainer, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} date, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} status, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} deliverytype, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} participantcount, local_workshops {{/str}}</th>
+                        <th scope="col">{{#str}} actions, local_workshops {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#workshops}}
+                        <tr>
+                            <td><span class="lw-code">{{code}}</span></td>
+                            <td><a href="{{viewurl}}">{{name}}</a></td>
+                            <td>{{#program}}{{program}}{{/program}}{{^program}}{{#str}} none, local_workshops {{/str}}{{/program}}</td>
+                            <td>{{#course}}<span title="{{course}}">{{courseshort}}</span>{{/course}}{{^course}}{{#str}} none, local_workshops {{/str}}{{/course}}</td>
+                            <td>{{#trainers}}{{trainers}}{{/trainers}}{{^trainers}}{{#str}} none, local_workshops {{/str}}{{/trainers}}</td>
+                            <td>{{#date}}{{date}}{{/date}}{{^date}}{{#str}} none, local_workshops {{/str}}{{/date}}</td>
+                            <td>{{#statusbadge}}{{> local_workshops/badge }}{{/statusbadge}}</td>
+                            <td>{{#deliverybadge}}{{> local_workshops/badge }}{{/deliverybadge}}</td>
+                            <td><span class="badge bg-secondary badge-secondary">{{count}}</span></td>
+                            <td class="lw-actions">
+                                <a href="{{viewurl}}" class="btn btn-xs btn-outline-secondary">{{#str}} view, local_workshops {{/str}}</a>
+                                {{#editurl}}<a href="{{editurl}}" class="btn btn-xs btn-outline-primary">{{#str}} edit, local_workshops {{/str}}</a>{{/editurl}}
+                                {{#deleteurl}}<a href="{{deleteurl}}" class="btn btn-xs btn-outline-danger" data-lw-confirm="{{confirmdelete}}">{{#str}} delete, local_workshops {{/str}}</a>{{/deleteurl}}
+                            </td>
+                        </tr>
+                    {{/workshops}}
+                </tbody>
+            </table>
+        </div>
+        {{{pagingbar}}}
+    {{/hasworkshops}}
+</div>

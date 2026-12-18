@@ -53,8 +53,6 @@ $perpage        = 25;
 // page layout from the registered node — only the page-specific assets remain.
 $PAGE->requires->js_call_amd('local_workshops/workshops', 'init');
 
-echo $OUTPUT->header();
-
 // Can create?
 $cancreate = has_capability('local/workshops:create', $context);
 
@@ -124,8 +122,9 @@ $workshops = $DB->get_records_sql(
 );
 
 // Get trainers for filter dropdown (all users assigned to any workshop).
+$namefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
 $trainerrows = $DB->get_records_sql(
-    "SELECT DISTINCT u.id, u.firstname, u.lastname
+    "SELECT DISTINCT u.id, $namefields
      FROM {local_workshops_trainers} wt
      JOIN {user} u ON u.id = wt.userid
      ORDER BY u.lastname, u.firstname"
@@ -148,7 +147,7 @@ if (!empty($workshopids)) {
 
     [$tinsql, $tinparams] = $DB->get_in_or_equal($workshopids, SQL_PARAMS_NAMED, 'tw');
     $trainerrowsall = $DB->get_records_sql(
-        "SELECT wt.workshopid, u.firstname, u.lastname
+        "SELECT wt.id, wt.workshopid, $namefields
          FROM {local_workshops_trainers} wt
          JOIN {user} u ON u.id = wt.userid
          WHERE wt.workshopid $tinsql
@@ -175,371 +174,64 @@ $filterparams = [
     'filtercustomer' => $filtercustomer,
     'filtersearch'   => $filtersearch,
 ];
-echo '<div class="lw-container">' . "\n";
-echo '<!-- Page header -->' . "\n";
-echo '<div class="lw-page-header">' . "\n";
-echo '    <h2>';
-
-echo get_string('manageworkshops', 'local_workshops');
-echo '</h2>' . "\n";
-echo '    <div class="lw-page-header-actions">' . "\n";
-
-if ($cancreate) {
-    echo '        <a href="';
-
-    echo (new moodle_url('/local/workshops/edit.php'))->out();
-    echo '" class="btn btn-primary">' . "\n";
-    echo '            + ';
-
-    echo get_string('createworkshop', 'local_workshops');
-    echo '        </a>' . "\n";
+$canedit = has_capability('local/workshops:edit', $context);
+$candelete = has_capability('local/workshops:delete', $context);
+$rows = [];
+foreach ($workshops as $w) {
+    $rows[] = [
+        'code' => $w->workshopcode,
+        'name' => format_string($w->workshopname),
+        'viewurl' => (new moodle_url('/local/workshops/view.php', ['id' => $w->id]))->out(false),
+        'editurl' => $canedit ? (new moodle_url('/local/workshops/edit.php', ['id' => $w->id]))->out(false) : '',
+        'deleteurl' => $candelete
+            ? (new moodle_url('/local/workshops/edit.php', ['id' => $w->id, 'delete' => 1, 'sesskey' => sesskey()]))->out(false)
+            : '',
+        'program' => (string)$w->program,
+        'course' => $w->coursefullname ? format_string($w->coursefullname) : '',
+        'courseshort' => $w->coursefullname ? shorten_text(format_string($w->coursefullname), 30) : '',
+        'trainers' => !empty($workshoptrainers[$w->id]) ? implode(', ', $workshoptrainers[$w->id]) : '',
+        'date' => $w->startdatetime ? userdate($w->startdatetime, get_string('strftimedate', 'langconfig')) : '',
+        'statusbadge' => local_workshops_badge('status', (string)$w->status),
+        'deliverybadge' => local_workshops_badge('delivery', (string)$w->deliverytype),
+        'count' => (int)($participantcounts[$w->id] ?? 0),
+    ];
 }
-
-if (is_siteadmin()) {
-    echo '        <a href="';
-
-    echo (new moodle_url('/admin/settings.php', ['section' => 'local_workshops_settings']))->out();
-    echo '"' . "\n";
-    echo '           class="btn btn-outline-secondary lw-settings-btn" title="';
-
-    echo get_string('settings', 'local_workshops');
-    echo '">' . "\n";
-    echo '            &#9881; ';
-
-    echo get_string('settings', 'local_workshops');
-    echo '        </a>' . "\n";
-}
-echo '    </div>' . "\n";
-echo '</div>' . "\n";
-echo '<!-- Filters -->' . "\n";
-echo '<div class="lw-filters card">' . "\n";
-echo '    <form method="get" action="';
-
-echo (new moodle_url('/local/workshops/manage.php'))->out(false);
-echo '" id="lw-filter-form">' . "\n";
-echo '    <div class="lw-filter-grid">' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filtersearch">';
-
-echo get_string('filtersearch', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <input type="text" id="filtersearch" name="filtersearch" class="form-control"' . "\n";
-echo '                   placeholder="Name, code, customer..." value="';
-
-echo s($filtersearch);
-echo '">' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filterprogram">';
-
-echo get_string('filterprogram', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <select id="filterprogram" name="filterprogram" class="form-control">' . "\n";
-echo '                <option value="">';
-
-echo get_string('allprograms', 'local_workshops');
-echo '</option>' . "\n";
-
-foreach ($programs as $prog) {
-    echo '                <option value="';
-
-    echo s($prog);
-    echo '" ';
-
-    echo $filterprogram === $prog ? 'selected' : '';
-    echo '>' . "\n";
-
-    echo s($prog);
-    echo '                </option>' . "\n";
-}
-echo '            </select>' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filterstatus">';
-
-echo get_string('filterstatus', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <select id="filterstatus" name="filterstatus" class="form-control">' . "\n";
-echo '                <option value="">';
-
-echo get_string('allstatuses', 'local_workshops');
-echo '</option>' . "\n";
-
-foreach ($statuses as $st) {
-    echo '                <option value="';
-
-    echo s($st);
-    echo '" ';
-
-    echo $filterstatus === $st ? 'selected' : '';
-    echo '>' . "\n";
-
-    echo s($st);
-    echo '                </option>' . "\n";
-}
-echo '            </select>' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filterdelivery">';
-
-echo get_string('filterdelivery', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <select id="filterdelivery" name="filterdelivery" class="form-control">' . "\n";
-echo '                <option value="">';
-
-echo get_string('alldeliverytypes', 'local_workshops');
-echo '</option>' . "\n";
-
-foreach ($deliveries as $dt) {
-    echo '                <option value="';
-
-    echo s($dt);
-    echo '" ';
-
-    echo $filterdelivery === $dt ? 'selected' : '';
-    echo '>' . "\n";
-
-    echo s($dt);
-    echo '                </option>' . "\n";
-}
-echo '            </select>' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filtertrainer">';
-
-echo get_string('filtertrainer', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <select id="filtertrainer" name="filtertrainer" class="form-control">' . "\n";
-echo '                <option value="0">';
-
-echo get_string('alltrainers', 'local_workshops');
-echo '</option>' . "\n";
-
+$traineroptions = [0 => get_string('alltrainers', 'local_workshops')];
 foreach ($trainerrows as $tr) {
-    echo '                <option value="';
-
-    echo $tr->id;
-    echo '" ';
-
-    echo $filtertrainer == $tr->id ? 'selected' : '';
-    echo '>' . "\n";
-
-    echo s(fullname($tr));
-    echo '                </option>' . "\n";
+    $traineroptions[$tr->id] = fullname($tr);
 }
-echo '            </select>' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filterdatefrom">';
 
-echo get_string('filterdatefrom', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <input type="date" id="filterdatefrom" name="filterdatefrom" class="form-control"' . "\n";
-echo '                   value="';
+$templatedata = [
+    'createurl' => $cancreate ? (new moodle_url('/local/workshops/edit.php'))->out(false) : '',
+    'settingsurl' => is_siteadmin()
+        ? (new moodle_url('/admin/settings.php', ['section' => 'local_workshops_settings']))->out(false) : '',
+    'actionurl' => (new moodle_url('/local/workshops/manage.php'))->out(false),
+    'filtersearch' => $filtersearch,
+    'filtercustomer' => $filtercustomer,
+    'filterdatefrom' => $filterdatefrom,
+    'filterdateto' => $filterdateto,
+    'programoptions' => local_workshops_template_options(
+        ['' => get_string('allprograms', 'local_workshops')] + array_combine($programs, $programs),
+        $filterprogram
+    ),
+    'statusoptions' => local_workshops_template_options(
+        ['' => get_string('allstatuses', 'local_workshops')] + local_workshops_value_options('status', $statuses),
+        $filterstatus
+    ),
+    'deliveryoptions' => local_workshops_template_options(
+        ['' => get_string('alldeliverytypes', 'local_workshops')] + local_workshops_value_options('delivery', $deliveries),
+        $filterdelivery
+    ),
+    'traineroptions' => local_workshops_template_options($traineroptions, (string)$filtertrainer),
+    'resultcount' => get_string('workshopsfound', 'local_workshops', $total),
+    'hasworkshops' => !empty($rows),
+    'workshops' => $rows,
+    'confirmdelete' => get_string('confirmdeleteworkshop', 'local_workshops'),
+    'pagingbar' => $total > $perpage
+        ? $OUTPUT->paging_bar($total, $page, $perpage, new moodle_url('/local/workshops/manage.php', $filterparams))
+        : '',
+];
 
-echo s($filterdatefrom);
-echo '">' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filterdateto">';
-
-echo get_string('filterdateto', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <input type="date" id="filterdateto" name="filterdateto" class="form-control"' . "\n";
-echo '                   value="';
-
-echo s($filterdateto);
-echo '">' . "\n";
-echo '        </div>' . "\n";
-echo '        <div class="lw-filter-field">' . "\n";
-echo '            <label for="filtercustomer">';
-
-echo get_string('filtercustomer', 'local_workshops');
-echo '</label>' . "\n";
-echo '            <input type="text" id="filtercustomer" name="filtercustomer" class="form-control"' . "\n";
-echo '                   placeholder="Customer name..." value="';
-
-echo s($filtercustomer);
-echo '">' . "\n";
-echo '        </div>' . "\n";
-echo '    </div>' . "\n";
-echo '    <div class="lw-filter-actions">' . "\n";
-echo '        <button type="submit" class="btn btn-primary btn-sm">' . "\n";
-
-echo get_string('applyfilters', 'local_workshops');
-echo '        </button>' . "\n";
-echo '        <a href="';
-
-echo (new moodle_url('/local/workshops/manage.php'))->out();
-echo '" class="btn btn-secondary btn-sm">' . "\n";
-
-echo get_string('clearfilters', 'local_workshops');
-echo '        </a>' . "\n";
-echo '    </div>' . "\n";
-echo '    </form>' . "\n";
-echo '</div>' . "\n";
-echo '<!-- Results count -->' . "\n";
-echo '<p class="lw-results-count">' . "\n";
-
-echo $total;
-echo ' workshop';
-
-echo $total !== 1 ? 's' : '';
-echo ' found' . "\n";
-echo '</p>' . "\n";
-echo '<!-- Table -->' . "\n";
-
-if (empty($workshops)) {
-    echo '<div class="lw-empty">' . "\n";
-    echo '    <p>';
-
-    echo get_string(
-        'noworkshops',
-        'local_workshops',
-        $cancreate ? '<a href="' . (new moodle_url('/local/workshops/edit.php'))->out() . '">'
-            . get_string('createfirst', 'local_workshops') . '</a>' : ''
-    );
-    echo '</p>' . "\n";
-    echo '</div>' . "\n";
-} else {
-    echo '<div class="lw-table-wrap">' . "\n";
-    echo '<table class="lw-table table table-hover">' . "\n";
-    echo '    <thead>' . "\n";
-    echo '        <tr>' . "\n";
-    echo '            <th>';
-
-    echo get_string('workshopcode', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('workshopname', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('program', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('linkedcourse', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('trainer', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('date', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('status', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('deliverytype', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('participantcount', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '            <th>';
-
-    echo get_string('actions', 'local_workshops');
-    echo '</th>' . "\n";
-    echo '        </tr>' . "\n";
-    echo '    </thead>' . "\n";
-    echo '    <tbody>' . "\n";
-
-    foreach ($workshops as $w) {
-        $cnt   = isset($participantcounts[$w->id]) ? $participantcounts[$w->id] : 0;
-        $start = $w->startdatetime ? userdate($w->startdatetime, '%d %b %Y') : '—';
-        $trainer = !empty($workshoptrainers[$w->id])
-            ? htmlspecialchars(implode(', ', $workshoptrainers[$w->id]))
-            : '—';
-        $canedit = has_capability('local/workshops:edit', $context);
-        $candel  = has_capability('local/workshops:delete', $context);
-        echo '        <tr>' . "\n";
-        echo '            <td><span class="lw-code">';
-
-        echo s($w->workshopcode);
-        echo '</span></td>' . "\n";
-        echo '            <td>' . "\n";
-        echo '                <a href="';
-
-        echo (new moodle_url('/local/workshops/view.php', ['id' => $w->id]))->out();
-        echo '">' . "\n";
-
-        echo s($w->workshopname);
-        echo '                </a>' . "\n";
-        echo '            </td>' . "\n";
-        echo '            <td>';
-
-        echo $w->program ? s($w->program) : '—';
-        echo '</td>' . "\n";
-        echo '            <td>';
-
-        echo $w->coursefullname ? '<span title="' . s($w->coursefullname) . '">' . s(shorten_text($w->coursefullname, 30))
-            . '</span>' : '—';
-        echo '</td>' . "\n";
-        echo '            <td>';
-
-        echo $trainer;
-        echo '</td>' . "\n";
-        echo '            <td>';
-
-        echo $start;
-        echo '</td>' . "\n";
-        echo '            <td>';
-
-        echo local_workshops_status_badge($w->status);
-        echo '</td>' . "\n";
-        echo '            <td>';
-
-        echo local_workshops_delivery_badge($w->deliverytype);
-        echo '</td>' . "\n";
-        echo '            <td><span class="badge badge-secondary">';
-
-        echo $cnt;
-        echo '</span></td>' . "\n";
-        echo '            <td class="lw-actions">' . "\n";
-        echo '                <a href="';
-
-        echo (new moodle_url('/local/workshops/view.php', ['id' => $w->id]))->out();
-        echo '"' . "\n";
-        echo '                   class="btn btn-xs btn-outline-secondary" title="View">View</a>' . "\n";
-
-        if ($canedit) {
-            echo '                <a href="';
-
-            echo (new moodle_url('/local/workshops/edit.php', ['id' => $w->id]))->out();
-            echo '"' . "\n";
-            echo '                   class="btn btn-xs btn-outline-primary" title="Edit">Edit</a>' . "\n";
-        }
-
-        if ($candel) {
-            echo '                <a href="';
-
-            echo (new moodle_url('/local/workshops/edit.php', ['id' => $w->id, 'delete' => 1, 'sesskey' => sesskey()]))->out();
-            echo '"' . "\n";
-            echo '                   class="btn btn-xs btn-outline-danger lw-confirm-delete" title="Delete"' . "\n";
-            echo '                   data-confirm="';
-
-            echo s(get_string('confirmdeleteworkshop', 'local_workshops'));
-            echo '">Delete</a>' . "\n";
-        }
-        echo '            </td>' . "\n";
-        echo '        </tr>' . "\n";
-    }
-    echo '    </tbody>' . "\n";
-    echo '</table>' . "\n";
-    echo '</div>' . "\n";
-
-    // Pagination.
-    if ($total > $perpage) {
-        $purl = new moodle_url('/local/workshops/manage.php', $filterparams);
-        echo $OUTPUT->paging_bar($total, $page, $perpage, $purl);
-    }
-}
-echo '</div>' . "\n";
-
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_workshops/manage', $templatedata);
 echo $OUTPUT->footer();

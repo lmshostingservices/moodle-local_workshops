@@ -1,0 +1,271 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_workshops/view_participants
+
+    Participants tab: actions, the participant list and the Add/Edit, Attendance and
+    Enrol from Group dialogues.
+
+    Example context (json):
+    {
+        "canmanage": true,
+        "hascourse": true,
+        "hasparticipants": true,
+        "importurl": "https://example.com/local/workshops/import.php?workshopid=3",
+        "syncurl": "https://example.com/local/workshops/sync.php",
+        "sendurl": "https://example.com/local/workshops/sendconfirmation.php",
+        "exporturl": "https://example.com/local/workshops/export.php?workshopid=3",
+        "sesskey": "abc123",
+        "id": 3,
+        "statusoptions": [{"value": "Booked", "label": "Booked", "selected": true}],
+        "rows": [
+            {"id": 7, "name": "Alex Lee", "firstname": "Alex", "lastname": "Lee", "email": "alex@example.com",
+                "organisation": "Acme", "status": "Booked", "badge": {"class": "lw-badge lw-badge-bk-booked", "label": "Booked"},
+                "bookingdate": "18 December 2026", "userurl": "https://example.com/user/view.php?id=5",
+                "attended": false, "search": "alex lee alex@example.com acme",
+                "noaccount": false, "enrolled": true, "notenrolled": false, "unlocked": false}
+        ],
+        "attrows": [],
+        "hasattrows": false,
+        "cancellednote": "",
+        "showattendedemail": false
+    }
+}}
+{{#canmanage}}
+    <div class="lw-section-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="lw-btn-add-participant">{{#str}} addparticipant, local_workshops {{/str}}</button>
+        {{#hascourse}}
+            <button type="button" class="btn btn-outline-primary btn-sm" id="lw-btn-enrol-group">{{#str}} enrolfromgroup, local_workshops {{/str}}</button>
+        {{/hascourse}}
+        <a href="{{importurl}}" class="btn btn-secondary btn-sm">{{#str}} bulkimportcsv, local_workshops {{/str}}</a>
+        {{#hasparticipants}}
+            {{#hascourse}}
+                <form method="post" action="{{syncurl}}" class="lw-inline-form">
+                    <input type="hidden" name="workshopid" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm" title="{{#str}} syncparticipants_help, local_workshops {{/str}}">{{#str}} syncparticipants, local_workshops {{/str}}</button>
+                </form>
+            {{/hascourse}}
+            <form method="post" action="{{sendurl}}" class="lw-inline-form" data-lw-confirm="{{#str}} sendwelcome_confirm, local_workshops {{/str}}">
+                <input type="hidden" name="workshopid" value="{{id}}">
+                <input type="hidden" name="type" value="welcome">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <button type="submit" class="btn btn-outline-primary btn-sm" title="{{#str}} sendwelcome_help, local_workshops {{/str}}">{{#str}} sendwelcome, local_workshops {{/str}}</button>
+            </form>
+            <form method="post" action="{{sendurl}}" class="lw-inline-form" data-lw-confirm="{{#str}} sendjoiningdetails_confirm, local_workshops {{/str}}">
+                <input type="hidden" name="workshopid" value="{{id}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <button type="submit" class="btn btn-outline-primary btn-sm" title="{{#str}} sendjoiningdetails_help, local_workshops {{/str}}">{{#str}} sendjoiningdetails, local_workshops {{/str}}</button>
+            </form>
+            <a href="{{exporturl}}" class="btn btn-outline-secondary btn-sm">{{#str}} exportcsv, local_workshops {{/str}}</a>
+        {{/hasparticipants}}
+    </div>
+{{/canmanage}}
+{{^hasparticipants}}
+    <p class="lw-empty-notice">{{#str}} noparticipants, local_workshops {{/str}}</p>
+{{/hasparticipants}}
+{{#hasparticipants}}
+    <table class="lw-table table table-sm">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} participantname, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} email, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} organisation, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} bookingstatus, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} bookingdate, local_workshops {{/str}}</th>
+                <th scope="col">{{#str}} moodleuser, local_workshops {{/str}}</th>
+                {{#hascourse}}<th scope="col">{{#str}} courseaccess, local_workshops {{/str}}</th>{{/hascourse}}
+                {{#canmanage}}
+                    <th scope="col" class="lw-actions-th">{{#str}} actions, local_workshops {{/str}}
+                        <button type="button" class="btn btn-xs btn-success lw-btn-attendance" id="lw-btn-attendance" title="{{#str}} markattendance_help, local_workshops {{/str}}">{{#str}} attendance, local_workshops {{/str}}</button>
+                    </th>
+                {{/canmanage}}
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+                <tr>
+                    <td>{{name}}</td>
+                    <td>{{email}}</td>
+                    <td>{{#organisation}}{{organisation}}{{/organisation}}{{^organisation}}{{#str}} none, local_workshops {{/str}}{{/organisation}}</td>
+                    <td>{{#badge}}{{> local_workshops/badge }}{{/badge}}</td>
+                    <td>{{bookingdate}}</td>
+                    <td>{{#userurl}}<a href="{{userurl}}" target="_blank">{{#str}} view, local_workshops {{/str}}</a>{{/userurl}}{{^userurl}}<span class="text-muted">{{#str}} none, local_workshops {{/str}}</span>{{/userurl}}</td>
+                    {{#hascourse}}
+                        <td>
+                            {{#noaccount}}<span class="text-muted">{{#str}} noaccount, local_workshops {{/str}}</span>{{/noaccount}}
+                            {{#enrolled}}<span class="lw-badge lw-badge-bk-confirmed">{{#str}} enrolled, local_workshops {{/str}}</span>{{/enrolled}}
+                            {{#unlocked}}<span class="lw-badge lw-badge-bk-attended">{{#str}} surveyunlocked, local_workshops {{/str}}</span>{{/unlocked}}
+                            {{#notenrolled}}<span class="lw-badge lw-badge-bk-cancelled">{{#str}} notenrolled, local_workshops {{/str}}</span>{{/notenrolled}}
+                        </td>
+                    {{/hascourse}}
+                    {{#canmanage}}
+                        <td>
+                            <button type="button" class="btn btn-xs btn-outline-secondary lw-edit-participant" data-id="{{id}}" data-firstname="{{firstname}}" data-lastname="{{lastname}}" data-email="{{email}}" data-org="{{organisation}}" data-status="{{status}}">{{#str}} edit, local_workshops {{/str}}</button>
+                            <button type="button" class="btn btn-xs btn-outline-danger lw-remove-participant" data-id="{{id}}">{{#str}} remove, local_workshops {{/str}}</button>
+                        </td>
+                    {{/canmanage}}
+                </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+{{/hasparticipants}}
+{{#canmanage}}
+    <div id="lw-participant-modal" class="lw-modal lw-hidden" role="dialog" aria-modal="true" aria-labelledby="lw-modal-title">
+        <div class="lw-modal-overlay lw-modal-close"></div>
+        <div class="lw-modal-dialog">
+            <h3 id="lw-modal-title">{{#str}} addparticipant, local_workshops {{/str}}</h3>
+            <form id="lw-participant-form">
+                <input type="hidden" name="participantid" id="lw-participant-id" value="0">
+                <div class="lw-form-row">
+                    <label for="lw-p-firstname">{{#str}} firstname, local_workshops {{/str}} *</label>
+                    <input type="text" name="firstname" id="lw-p-firstname" class="form-control" required>
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-p-lastname">{{#str}} lastname, local_workshops {{/str}} *</label>
+                    <input type="text" name="lastname" id="lw-p-lastname" class="form-control" required>
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-p-email">{{#str}} email, local_workshops {{/str}} *</label>
+                    <input type="email" name="email" id="lw-p-email" class="form-control" required>
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-p-org">{{#str}} organisation, local_workshops {{/str}}</label>
+                    <input type="text" name="organisation" id="lw-p-org" class="form-control">
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-p-status">{{#str}} bookingstatus, local_workshops {{/str}}</label>
+                    <select name="bookingstatus" id="lw-p-status" class="form-control">
+                        {{#statusoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/statusoptions}}
+                    </select>
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-p-notes">{{#str}} notes, local_workshops {{/str}}</label>
+                    <textarea name="notes" id="lw-p-notes" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="lw-modal-footer">
+                    <button type="submit" class="btn btn-primary">{{#str}} save, local_workshops {{/str}}</button>
+                    <button type="button" class="btn btn-secondary lw-modal-close">{{#str}} cancel, local_workshops {{/str}}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {{#hasparticipants}}
+        <div id="lw-attendance-modal" class="lw-modal lw-hidden" role="dialog" aria-modal="true" aria-labelledby="lw-att-title">
+            <div class="lw-modal-overlay lw-attendance-cancel"></div>
+            <div class="lw-modal-dialog lw-modal-dialog-wide">
+                <h3 id="lw-att-title">{{#str}} markattendance, local_workshops {{/str}}</h3>
+                <p class="lw-modal-desc">{{#hascourse}}{{#str}} markattendance_desc_course, local_workshops {{/str}}{{/hascourse}}{{^hascourse}}{{#str}} markattendance_desc, local_workshops {{/str}}{{/hascourse}}</p>
+                {{^hasattrows}}
+                    <p class="lw-empty-notice">{{#str}} attendance_allcancelled, local_workshops {{/str}}</p>
+                    <div class="lw-modal-footer">
+                        <button type="button" class="btn btn-secondary lw-attendance-cancel">{{#str}} closebuttontitle, core {{/str}}</button>
+                    </div>
+                {{/hasattrows}}
+                {{#hasattrows}}
+                    <form id="lw-attendance-form">
+                        <div class="lw-att-toolbar">
+                            <button type="button" class="btn btn-xs btn-outline-primary" id="lw-att-selectall">{{#str}} selectall, core {{/str}}</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" id="lw-att-selectnone">{{#str}} deselectall, core {{/str}}</button>
+                            <input type="search" class="form-control form-control-sm lw-att-search" id="lw-att-search" placeholder="{{#str}} attendance_filter, local_workshops {{/str}}" aria-label="{{#str}} attendance_filter, local_workshops {{/str}}">
+                            <span class="lw-att-count" id="lw-att-count"></span>
+                        </div>
+                        <div class="lw-att-list">
+                            <table class="table table-sm lw-att-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="lw-att-chkcol"><input type="checkbox" id="lw-att-master" title="{{#str}} attendance_toggleshown, local_workshops {{/str}}" aria-label="{{#str}} attendance_toggleshown, local_workshops {{/str}}"></th>
+                                        <th scope="col">{{#str}} participantname, local_workshops {{/str}}</th>
+                                        <th scope="col">{{#str}} email, local_workshops {{/str}}</th>
+                                        <th scope="col">{{#str}} organisation, local_workshops {{/str}}</th>
+                                        <th scope="col">{{#str}} currentstatus, local_workshops {{/str}}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{#attrows}}
+                                        <tr class="lw-att-row" data-search="{{search}}">
+                                            <td class="lw-att-chkcol"><input type="checkbox" class="lw-att-chk" name="attended[]" value="{{id}}" id="lw-att-{{id}}" {{#attended}}checked{{/attended}}></td>
+                                            <td><label for="lw-att-{{id}}">{{name}}</label></td>
+                                            <td>{{email}}</td>
+                                            <td>{{#organisation}}{{organisation}}{{/organisation}}{{^organisation}}{{#str}} none, local_workshops {{/str}}{{/organisation}}</td>
+                                            <td>{{#badge}}{{> local_workshops/badge }}{{/badge}}</td>
+                                        </tr>
+                                    {{/attrows}}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="lw-form-row lw-att-unticked">
+                            <label for="lw-att-unticked">{{#str}} attendance_unticked, local_workshops {{/str}}</label>
+                            <select name="unticked" id="lw-att-unticked" class="form-control form-control-sm">
+                                <option value="unchanged">{{#str}} attendance_leave, local_workshops {{/str}}</option>
+                                <option value="noshow">{{#str}} attendance_noshow, local_workshops {{/str}}</option>
+                            </select>
+                            <small class="form-text text-muted">{{#str}} attendance_untickedhelp, local_workshops {{/str}} {{cancellednote}}</small>
+                        </div>
+                        {{#showattendedemail}}
+                            <div class="lw-form-row lw-form-check">
+                                <label>
+                                    <input type="checkbox" name="sendemail" value="1" id="lw-att-sendemail" checked>
+                                    {{#str}} sendattendedemail, local_workshops {{/str}}
+                                </label>
+                                <small class="form-text text-muted">{{#str}} sendattendedemail_help, local_workshops {{/str}}</small>
+                            </div>
+                        {{/showattendedemail}}
+                        <div class="lw-modal-footer">
+                            <button type="submit" class="btn btn-primary" id="lw-att-submit">{{#str}} saveattendance, local_workshops {{/str}}</button>
+                            <button type="button" class="btn btn-secondary lw-attendance-cancel">{{#str}} cancel, local_workshops {{/str}}</button>
+                        </div>
+                    </form>
+                {{/hasattrows}}
+            </div>
+        </div>
+    {{/hasparticipants}}
+    {{#hascourse}}
+        <div id="lw-group-modal" class="lw-modal lw-hidden" role="dialog" aria-modal="true" aria-labelledby="lw-group-title">
+            <div class="lw-modal-overlay lw-modal-close"></div>
+            <div class="lw-modal-dialog">
+                <h3 id="lw-group-title">{{#str}} enrolfromgroup, local_workshops {{/str}}</h3>
+                <p class="lw-modal-desc">{{#str}} enrolfromgroup_desc, local_workshops {{/str}}</p>
+                <div id="lw-group-loading" class="lw-modal-loading lw-hidden">{{#str}} loadinggroups, local_workshops {{/str}}</div>
+                <div id="lw-group-no-groups" class="lw-empty-notice lw-hidden">{{#str}} nogroups, local_workshops {{/str}}</div>
+                <form id="lw-group-form" class="lw-hidden">
+                    <div class="lw-form-row">
+                        <label for="lw-group-select">{{#str}} group, core {{/str}} *</label>
+                        <select name="groupid" id="lw-group-select" class="form-control"></select>
+                        <small id="lw-group-member-count" class="form-text text-muted"></small>
+                    </div>
+                    <div class="lw-form-row">
+                        <label for="lw-group-status">{{#str}} bookingstatus, local_workshops {{/str}}</label>
+                        <select name="bookingstatus" id="lw-group-status" class="form-control">
+                            {{#statusoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/statusoptions}}
+                        </select>
+                    </div>
+                    <div class="lw-form-row lw-form-check">
+                        <label>
+                            <input type="checkbox" name="enrolcourse" value="1" id="lw-enrol-course-chk" checked>
+                            {{#str}} enrolfromgroup_course, local_workshops {{/str}}
+                        </label>
+                    </div>
+                    <div class="lw-modal-footer">
+                        <button type="submit" class="btn btn-primary" id="lw-group-submit">{{#str}} enrolgroup, local_workshops {{/str}}</button>
+                        <button type="button" class="btn btn-secondary lw-modal-close">{{#str}} cancel, local_workshops {{/str}}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {{/hascourse}}
+{{/canmanage}}

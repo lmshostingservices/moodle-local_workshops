@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_workshops/view_checklist
+
+    Checklist tab: preparation tasks with a progress bar and the Add Task dialogue.
+
+    Example context (json):
+    {
+        "canmanage": true,
+        "hastasks": true,
+        "percent": 50,
+        "progress": "1 / 2 tasks complete (50%)",
+        "tasks": [
+            {"id": 1, "name": "Book venue", "complete": true, "assigned": "", "due": "",
+                "badge": {"class": "lw-badge lw-badge-completed", "label": "Complete"} },
+            {"id": 2, "name": "Order catering", "complete": false, "assigned": "Sam Jones", "due": "20 December 2026",
+                "badge": {"class": "lw-badge lw-badge-draft", "label": "Pending"} }
+        ]
+    }
+}}
+{{#canmanage}}
+    <div class="lw-section-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="lw-btn-add-task">{{#str}} addtask, local_workshops {{/str}}</button>
+    </div>
+{{/canmanage}}
+{{#hastasks}}
+    <div class="lw-progress-bar-wrap">
+        <div class="lw-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}">
+            <div class="lw-progress-fill" data-percent="{{percent}}"></div>
+        </div>
+        <span class="lw-progress-label">{{progress}}</span>
+    </div>
+    <div class="lw-checklist">
+        {{#tasks}}
+            <div class="lw-task-item{{#complete}} lw-task-complete{{/complete}}" data-taskid="{{id}}">
+                <div class="lw-task-check">
+                    <input type="checkbox" id="lw-task-{{id}}" {{#canmanage}}class="lw-task-toggle" data-taskid="{{id}}"{{/canmanage}}{{^canmanage}}disabled{{/canmanage}} {{#complete}}checked{{/complete}}>
+                </div>
+                <div class="lw-task-body">
+                    <label class="lw-task-name" for="lw-task-{{id}}">{{name}}</label>
+                    {{#assigned}}<span class="lw-task-meta"><span class="lw-task-assigned">{{assigned}}</span></span>{{/assigned}}
+                    {{#due}}<span class="lw-task-meta"><span class="lw-task-due">{{#str}} dueon, local_workshops, {{due}} {{/str}}</span></span>{{/due}}
+                </div>
+                <div class="lw-task-status">
+                    {{#badge}}{{> local_workshops/badge }}{{/badge}}
+                </div>
+                {{#canmanage}}
+                    <div class="lw-task-actions">
+                        <button type="button" class="btn btn-xs btn-outline-danger lw-delete-task" data-id="{{id}}">{{#str}} remove, local_workshops {{/str}}</button>
+                    </div>
+                {{/canmanage}}
+            </div>
+        {{/tasks}}
+    </div>
+{{/hastasks}}
+{{^hastasks}}
+    <p class="lw-empty-notice">{{#str}} notasks, local_workshops {{/str}}</p>
+{{/hastasks}}
+{{#canmanage}}
+    <div id="lw-task-modal" class="lw-modal lw-hidden" role="dialog" aria-modal="true" aria-labelledby="lw-task-modal-title">
+        <div class="lw-modal-overlay lw-modal-close"></div>
+        <div class="lw-modal-dialog">
+            <h3 id="lw-task-modal-title">{{#str}} addtask, local_workshops {{/str}}</h3>
+            <form id="lw-task-form">
+                <div class="lw-form-row">
+                    <label for="lw-t-name">{{#str}} taskname, local_workshops {{/str}} *</label>
+                    <input type="text" name="taskname" id="lw-t-name" class="form-control" required>
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-t-due">{{#str}} duedate, local_workshops {{/str}}</label>
+                    <input type="date" name="duedate" id="lw-t-due" class="form-control">
+                </div>
+                <div class="lw-form-row">
+                    <label for="lw-t-notes">{{#str}} notes, local_workshops {{/str}}</label>
+                    <textarea name="notes" id="lw-t-notes" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="lw-modal-footer">
+                    <button type="submit" class="btn btn-primary">{{#str}} addtask, local_workshops {{/str}}</button>
+                    <button type="button" class="btn btn-secondary lw-modal-close">{{#str}} cancel, local_workshops {{/str}}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{{/canmanage}}

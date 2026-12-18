@@ -3,6 +3,23 @@
 All notable changes to local_workshops (Workshop Scheduler) are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [v1.1.0] - 2026-12-18
+
+Changes for the Moodle Plugins directory review (MMRT-381). Nothing to do after upgrading. Needs Moodle 4.2 or later.
+
+### Fixed
+- Creating or editing a workshop no longer fails with developer debugging on: the trainer list now loads every name field Moodle needs to show a name.
+- Saving a workshop no longer logs PHP warnings for fields in hidden or disabled sections (webinar details on a Face-to-Face workshop, catering notes with catering off). Those fields keep their saved value.
+- Error messages for a failed upload, a group from another course and an unknown action now show real text instead of placeholders.
+- Enrol from Group only works with groups of the workshop's linked course, and refuses when no course is linked. The booking status is checked against the allowed values when adding or editing participants.
+- The CSV import cleans every imported name, email and organisation with Moodle's parameter cleaning, and also skips duplicate emails within the same file.
+
+### Changed
+- The pages now use Moodle external functions (core/ajax) instead of the old ajax.php, which has been removed. Documents are uploaded with a standard Moodle file picker and downloaded through Moodle's file serving, which checks the "View workshops" permission.
+- The workshop list, workshop tabs and import page are rendered with Mustache templates, and all text is in the language file, so the plugin can be translated. Workshop statuses, delivery types, booking statuses and document types are shown in the site language.
+- The participant CSV export uses Moodle's CSV writer and keeps the spreadsheet formula protection added in 1.0.46.
+- The edit form's show/hide script and the page scripts are AMD modules; confirmations use Moodle dialogues.
+
 ## [v1.0.46] - 2026-12-14
 
 ### Fixed

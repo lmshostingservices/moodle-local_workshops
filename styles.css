@@ -763,3 +763,33 @@
 .lw-att-unticked select {
     max-width: 320px;
 }
+
+/* Helpers that replace inline styles. */
+.lw-hidden {
+    display: none;
+}
+
+.lw-inline-form {
+    display: inline;
+}
+
+.lw-section-title {
+    margin: 0 1rem 0 0;
+}
+
+.lw-import-info {
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.lw-import-note {
+    margin-top: 0.5rem;
+}
+
+.lw-import-preview-title {
+    margin-top: 2rem;
+}
+
+.lw-progress-fill {
+    width: 0;
+}

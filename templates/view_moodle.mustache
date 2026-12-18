@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_workshops/view_moodle
+
+    Moodle Info tab: read-only figures from the linked course.
+
+    Example context (json):
+    {
+        "hascourse": true,
+        "courseurl": "https://example.com/course/view.php?id=2",
+        "coursename": "First aid",
+        "cards": [
+            {"icon": "i/course", "label": "Active Enrolments", "value": "12"},
+            {"icon": "i/calendar", "label": "Attendance Sessions", "value": "Attendance plugin not installed"}
+        ]
+    }
+}}
+{{^hascourse}}
+    <p class="lw-empty-notice">{{#str}} nocourse, local_workshops {{/str}}</p>
+{{/hascourse}}
+{{#hascourse}}
+    <div class="lw-moodle-info">
+        <div class="lw-info-notice">{{#str}} moodleinfo_desc, local_workshops {{/str}}</div>
+        <div class="lw-moodle-cards">
+            <div class="lw-moodle-card">
+                <span class="lw-moodle-icon">{{#pix}} i/course, core {{/pix}}</span>
+                <div class="lw-moodle-card-body">
+                    <div class="lw-moodle-card-label">{{#str}} linkedcourseinfo, local_workshops {{/str}}</div>
+                    <div class="lw-moodle-card-value"><a href="{{courseurl}}">{{coursename}}</a></div>
+                </div>
+            </div>
+            {{#cards}}
+                <div class="lw-moodle-card">
+                    <span class="lw-moodle-icon">{{#pix}} {{icon}}, core {{/pix}}</span>
+                    <div class="lw-moodle-card-body">
+                        <div class="lw-moodle-card-label">{{label}}</div>
+                        <div class="lw-moodle-card-value">{{value}}</div>
+                    </div>
+                </div>
+            {{/cards}}
+        </div>
+        <p class="lw-moodle-link"><a href="{{courseurl}}" target="_blank">{{#str}} gotocourse, local_workshops {{/str}} &rarr;</a></p>
+    </div>
+{{/hascourse}}

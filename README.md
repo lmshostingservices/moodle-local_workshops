@@ -47,7 +47,7 @@ After upgrading, open each workshop's Participants tab and select **Sync to Mood
 
 ## Requirements
 
-- Moodle 4.0 to 5.x.
+- Moodle 4.2 to 5.3.
 - Manual enrolments enabled.
 
 ## Licence
